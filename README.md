@@ -1,35 +1,52 @@
 # Rose
 
-An anatomical heart made of 150 ways to say “I love you”.
+[Open the heart](https://flairbop.github.io/rose/)
 
-Open [Rose](https://flairbop.github.io/rose/) or open `index.html` directly in a modern browser. No packages, build step, or internet connection are needed.
+Drag or swipe with two fingers to turn the heart. A trackpad scroll works too. Tap the heart to scatter 150 translations of “I love you”, then open the wax seal. The envelope waits for you. Choose **Save letter** to keep a 1440 × 2016 PNG, or **Back** to gather the words again.
 
-- Drag to orbit. Tap the heart or press Enter to scatter the words.
-- Move through the words to stir them. Tap again to intensify the pulse.
-- Toggle sound with the corner speaker. Audio starts muted.
-- Personalize the reveal with [a message in the URL](https://flairbop.github.io/rose/?msg=Forever+%26+Always). Use `+` for a space and `%26` for an ampersand. Anyone with the link can read the message.
+The first tap, click or touch gesture enables sound. Use the waveform in the lower right to mute or unmute. A browser may require a tap on that button. To intensify the burst, tap the background while the envelope is visible. Use arrow keys to orbit, Enter or Space to activate, and Escape to return.
 
-## Publishing
+## Give it to someone
 
-In GitHub Pages settings, choose **Deploy from a branch**, **main**, and **/(root)**. The empty `.nojekyll` file requests static hosting. All runtime code and data live in `index.html`.
+- [Add a name](https://flairbop.github.io/rose/?to=Rose) with `?to=Rose`.
+- [Write a message](https://flairbop.github.io/rose/?to=Rose&msg=I+love+you) with `&msg=I+love+you` after the name. Use `+` for a space and `%26` for an ampersand.
 
-## Internal asset manifest
+The greeting accepts 32 Unicode code points and the optional body accepts 300. These values appear in the URL and browser history. Keep personal secrets out of links. Edit [the default letter](src/letter.js) to change the public version.
 
-The repository contains just `index.html`, `README.md`, and the zero-byte `.nojekyll`. No fonts, models, recordings, images, analytics, or third-party scripts are fetched. Browser fonts supply the glyphs, so script coverage and appearance vary by device.
+## Development
 
-| Asset | Implementation in index.html |
+Serve this folder over HTTP, for example with `python3 -m http.server 3000`, then open http://localhost:3000/. Native ES modules and local audio requests need an HTTP origin. There are no package installs, build steps, external runtime requests, or analytics. GitHub Pages serves the root of `main`, with Jekyll disabled by the empty `.nojekyll` file.
+
+## Code and asset manifest
+
+| Path | Purpose |
 | --- | --- |
-| Dictionary | [150 UTF-8 language and phrase pairs](index.html#L83-L236), one per line. Complete runs are shaped in a serif font with system fallback, then tinted in ten offscreen canvases. |
-| Color | Berry `#7a0944`, rosewood `#ad1457`, rose `#e91e63`, hot pink `#ff1e8a`, flamingo `#ff3385` and `#f06292`, sakura `#ff85b3`, blush `#ffb3d1`, `#ffd6e7`, and `#fff0f6`. The burst adds `#ff007f`, `#ffc2d9`, and `#fff0f5`. |
-| Heart | A tapered ventricular surface leans 18° left. Its front groove separates the two walls. Two ellipsoidal auricles, Catmull–Rom tubes with transported frames, open vessel rims, and branching coronary highlights complete the shape. Each label has 3D coordinates, a tangent, and a surface normal. The canvas projects and depth-sorts these every frame. |
-| Cycle | 69 beats per minute. Atrial contraction peaks at 10.5% of the cycle, ventricular squeeze and apical twist at 32%, and aortic expansion at 40.5%. This is an artistic interpretation of motion, unsuitable for clinical use. |
-| Lighting | A 128×128 radial sprite lights the floor, vessel details, motes, cursor, embers, and reveal. A 200×200 downsample adds bloom. The background fades from a `#2b0518` halo to black. |
-| Pointer | A [Bézier heart](index.html#L814-L816) follows the mouse. Eight additive strokes fade over 380 ms. One translation appears per 50 CSS pixels and drifts for 1.5 seconds. Touch gestures omit the cursor. |
-| Burst | A radial ring, edge flash, 510 embers, and one free phrase per language. Repeated taps add up to six levels of shake, brightness, impulse, and 12 BPM per level. |
-| Currents | A Gaussian wake has a radius of 32% of viewport width capped at 185 px. Motion couples at 14, transverse swirl at 6 and outward pressure at 3. Velocity decays exponentially at 4.8 then 1.6 per second. Sine and cosine forces, row separation, boundary damping, and springs keep the phrases moving. After 7.25 seconds a 2.1-second spiral returns them to their moving origins. |
-| Dedication | Plain text from `?msg=`, limited to 180 Unicode code points. The default is “Forever & Always”. URL content is visible in browser history. |
-| Audio | Each sine oscillator feeds an envelope GainNode, a shared master gain, then the AudioContext destination. Heart tones sweep 94→37 and 106→49 Hz. Six staggered notes from 261.63 to 783.99 Hz make the burst chord. |
-| Controls | Inline SVG speaker, sound waves, and mute cross. There is no start screen. Arrow keys also rotate the heart, and Space or Enter activates the focused canvas. |
+| [index.html](index.html), [style.css](style.css) | Page structure, three canvas layers, animated envelope folds, responsive letter, and controls |
+| [src/app.js](src/app.js) | Pointer capture, two-finger centroids, trackpad rotation, inertia, cursor smoothing, heartbeat phases, and transitions |
+| [src/anatomy.js](src/anatomy.js) | Tilted ventricular surface, branching sulcus, two auricles, swept Catmull–Rom vessels and texture packing |
+| [src/heart.js](src/heart.js) | WebGL depth testing, surface normals, pink rim light, moving highlights, apical twist, arterial expansion and a simpler canvas fallback |
+| [src/words.js](src/words.js) | 150 language and translation pairs |
+| [assets/myocardium.png](assets/myocardium.png) | Precomputed 4096 × 4096 surface atlas. Red stores text, green traces coronary branches and blue stores sparkles. The shader maps these data channels to shades of pink. |
+| [src/effects.js](src/effects.js) | Pink glows, floor reflection, four shock rings, 1,400 embers, 74 petals, stars and orbiting lights. The 90 Hz integrator combines short-range pressure, drag, buoyancy, soft boundaries and a pointer vortex. |
+| [src/audio.js](src/audio.js), [lub](assets/lub.wav), [dub](assets/dub.wav) | Locally synthesized, 24 kHz mono pulse samples with damped harmonics and filtered noise. Web Audio schedules the pair at 69 BPM plus 11 per combo level. A master gain and compressor mix the pulses with oscillator chimes. |
+| [src/letter.js](src/letter.js) | Custom lettering, randomized paper grain, vector frame, copy, and downloadable image |
+| [heart.svg](assets/heart.svg), [seal.svg](assets/seal.svg), [rose.svg](assets/rose.svg) | Original vector cursor and favicon, wax seal, and stationery illustration |
+| [Allura.ttf](assets/Allura.ttf), [OFL.txt](assets/OFL.txt) | [Allura Project Authors](https://github.com/googlefonts/allura), SIL Open Font License 1.1 |
+
+### Rebuilding the surface after changing the words or mesh
+
+In a browser console on the local site, run the following. The generated PNG uses full color precision. The checked-in version uses an indexed palette to reduce transfer size. Keep the atlas in sync with changes to the texture layout.
+
+```js
+const { anatomy } = await import('./src/anatomy.js')
+const { atlas } = anatomy(true)
+const link = document.createElement('a')
+link.download = 'myocardium.png'
+atlas.toBlob(blob => {
+  link.href = URL.createObjectURL(blob)
+  link.click()
+})
+```
 
 ### Language credits
 
