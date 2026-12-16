@@ -1,173 +1,156 @@
-import { anatomy } from './anatomy.js';
-import { translations } from './words.js';
-
-const vertex = `
-attribute vec3 point,normal;
-attribute vec2 uv;
-attribute vec4 layer;
-attribute float radius;
-uniform vec4 view;
-uniform vec4 pulse;
-uniform vec2 scale;
-varying vec3 n;
-varying vec2 tex;
-varying vec4 info;
-varying float depth;
-vec3 orbit(vec3 v){
- float a=v.x*view.x+v.z*view.y;
- float z=v.z*view.x-v.x*view.y;
- return vec3(a,v.y*view.z-z*view.w,z*view.z+v.y*view.w);
-}
-void main(){
- vec3 p=point;
- float t=layer.y;
- if(layer.x<.5){
-   float q=pulse.y*(.045+.043*t);
-   float twist=q*t*1.7;
-   p.xz=mat2(1.,-twist,twist,1.)*p.xz*(1.-q);
-   p.y-=pulse.y*t*17.;
- }else if(layer.x<1.5){
-   p.xz*=1.-.052*pulse.x;
-   p.y+=5.*pulse.x;
- }else{
-   float amount=layer.x>2.5?pulse.z:pulse.y*.52;
-   p+=normal*amount*radius*.077;
-   p.y-=amount*3.3;
- }
- p=orbit(p);
- float k=1.-p.z/1880.;
- gl_Position=vec4(p.xy*scale,-p.z*.002,k);
- n=orbit(normal);tex=uv;info=layer;depth=p.z;
-}
-`;
-const fragment = `
-precision highp float;
-varying vec3 n;
-varying vec2 tex;
-varying vec4 info;
-varying float depth;
-uniform vec4 pulse;
-uniform float heat;
-uniform sampler2D type;
-void main(){
- vec3 N=normalize(n);
- float face=N.z;
- float edge=smoothstep(.29,.98,info.w);
- if(face<-.015){
-   gl_FragColor=vec4(mix(vec3(.072,.002,.035),vec3(.95,.2,.55),edge),1.);
-   return;
- }
- vec3 mark=texture2D(type,tex,-.45).rgb;
- float t=pulse.w;
- float rim=pow(1.-max(face,0.),3.);
- float vessel=step(1.5,info.x);
- float sun=max(dot(N,normalize(vec3(-.6,-.61,.64))),0.);
- float spec=pow(max(dot(N,normalize(vec3(.55*sin(t*.59)-.25,-.36,.88))),0.),12.);
- float second=pow(max(dot(N,normalize(vec3(.82,.25,.39))),0.),6.);
- float shadow=clamp(.64+depth*.0028,0.27,1.)*(1.-info.z*.72);
- float shimmer=.06*sin(t*2.+info.y*10.);
- float power=clamp(.105+.72*sun+spec*.55+second*.46+vessel*.18+shimmer,0.,1.5)*shadow;
- float beat=pulse.y*.18+heat*.055;
- float text=pow(mark.r,.81);
- vec3 base=vec3(.055,.001,.025)+vec3(.42,.016,.175)*power*power;
- vec3 bright=mix(vec3(.53,.013,.225),vec3(1.56,.19,.65),min(power*1.5,1.));
- bright=mix(bright,vec3(1.5,1.02,1.19),smoothstep(.57,1.4,power+beat));
- vec3 color=base*(.70+beat)+bright*text;
- color+=vec3(.98,.055,.45)*(rim*.95+spec*.16+second*.09+beat*.32);
- color+=vec3(1.,.43,.67)*(pow(rim,4.)*.67+edge+mark.b*(.54+.4*sin(1000.*tex.x+4.*t)));
- color+=vec3(1.1,.16,.49)*mark.g*(1.+.4*sin(30.*info.y+t*4.));
- float wave=exp(-85.*pow(abs(info.y-(1.05-pulse.y)),2.));
- color+=vec3(.4,.58,.59)*pow(mark.g,4.)+vec3(1.,.65,.77)*mark.g*wave;
- gl_FragColor=vec4(color,1.);
-}
-`;
-export function buildHeart(canvas, atlas) {
-  const { vertices, indices, anchors, samples } = anatomy();
-  const gl = atlas && canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
-  if (!gl) return fallback(canvas, samples, anchors);
-  if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096) {
-    const small = document.createElement('canvas');
-    small.width = small.height = 2048;
-    small.getContext('2d').drawImage(atlas, 0, 0, 2048, 2048);
-    atlas = small;
-  }
-  const program = gl.createProgram();
-  function attach(type, source) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
-    gl.attachShader(program, shader);
-  }
-  attach(gl.VERTEX_SHADER, vertex);
-  attach(gl.FRAGMENT_SHADER, fragment);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-  gl.generateMipmap(gl.TEXTURE_2D);
-
-  gl.enable(gl.DEPTH_TEST);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-  let offset = 0;
-  for (const [name, size] of Object.entries({ point: 3, normal: 3, uv: 2, layer: 4, radius: 1 })) {
-    const id = gl.getAttribLocation(program, name);
-    gl.enableVertexAttribArray(id);
-    gl.vertexAttribPointer(id, size, gl.FLOAT, false, 52, offset);
-    offset += 4 * size;
-  }
-  const uniform = (name) => gl.getUniformLocation(program, name);
-  const view = uniform('view'),
-    pulse = uniform('pulse'),
-    scale = uniform('scale'),
-    heat = uniform('heat');
-  return {
-    anchors,
-    draw(state) {
-      const { yaw, pitch, atrial, beat, eject, time, combo } = state;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform2f(scale, 2 / 540, -2 / 720);
-      gl.uniform4f(view, Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
-      gl.uniform4f(pulse, atrial, beat, eject, time);
-      gl.uniform1f(heat, combo);
-      gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
-    },
-  };
-}
+import { anatomy } from './anatomy.js?v=3';
+import { translations } from './words.js?v=3';
+const { min, max, cos, sin, abs } = Math;
+const palette = [
+  '#940b4e',
+  '#c91962',
+  '#ef226e',
+  '#ff3584',
+  '#ff559d',
+  '#ff76af',
+  '#ff9cc6',
+  '#ffbed9',
+  '#ffe2f0',
+];
 export function project([x, y, z], { yaw, pitch }) {
-  const a = x * Math.cos(yaw) + z * Math.sin(yaw),
-    b = z * Math.cos(yaw) - x * Math.sin(yaw);
-  return [a, y * Math.cos(pitch) - b * Math.sin(pitch), y * Math.sin(pitch) + b * Math.cos(pitch)];
+  const a = x * cos(yaw) + z * sin(yaw),
+    b = z * cos(yaw) - x * sin(yaw);
+  return [a, y * cos(pitch) - b * sin(pitch), y * sin(pitch) + b * cos(pitch)];
 }
-// Preserve the gestures and the typographic silhouette on devices without WebGL.
-function fallback(canvas, samples, anchors) {
-  const ctx = canvas.getContext('2d');
-  return {
-    anchors,
-    draw(s) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const k = (canvas.width / 540) * (1 - 0.052 * s.beat);
-      ctx.setTransform(k, 0, 0, k, canvas.width / 2, canvas.height / 2);
-      ctx.textAlign = 'center';
-      samples
-        .map(({ pos, normal, part }, i) => ({ p: project(pos, s), n: project(normal, s), part, i }))
-        .filter((v) => v.n[2] > 0)
-        .sort((a, b) => a.p[2] - b.p[2])
-        .forEach(({ p, n, part, i }) => {
-          const w = part < 2 ? 20 : 12;
-          ctx.fillStyle = '#270419';
-          ctx.fillRect(p[0] - w / 2, p[1] - 6, w, 8);
-          ctx.fillStyle = n[0] < -0.34 ? '#ffc2e0' : n[2] > 0.6 ? '#ff429b' : '#be1360';
-          ctx.font = 'bold ' + (part < 2 ? 9 : 6) + 'px serif';
-          ctx.fillText(translations[i % 150][1], p[0], p[1], w);
-        });
-    },
-  };
+// Cache shaped runs once, keeping joined scripts and diacritics intact.
+function typeset() {
+  const source = document.createElement('canvas');
+  source.width = 2048;
+  source.height = 1536;
+  const ink = source.getContext('2d');
+  ink.font = 'bold 22px Georgia, serif';
+  ink.textBaseline = 'middle';
+  ink.fillStyle = '#fff';
+  let x = 0,
+    y = 0;
+  const words = translations.map(([, text], id) => {
+    const m = ink.measureText(text),
+      w = Math.ceil(m.width) + 6;
+    if (x + w > source.width) {
+      x = 0;
+      y += 44;
+    }
+    ink.fillText(text, x + 3, y + 22 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+    const word = { id, x, y, w };
+    x += w;
+    return word;
+  });
+  const sheets = palette.map((color) => {
+    const c = document.createElement('canvas');
+    c.width = 2048;
+    c.height = y + 44;
+    const g = c.getContext('2d');
+    g.drawImage(source, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = color;
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  });
+  return { words, sheets };
+}
+export function buildHeart(canvas) {
+  const g = canvas.getContext('2d');
+  const { words, sheets } = typeset();
+  const { labels, anchors } = anatomy(words);
+  const depth = new Float32Array(96 * 112);
+  const visible = [];
+  function draw(s) {
+    const { yaw, pitch, beat, atrial, eject, time } = s;
+    const cy = cos(yaw),
+      sy = sin(yaw),
+      cp = cos(pitch),
+      sp = sin(pitch);
+    const sun = 0.48 * sin(0.75 * time) - 0.29;
+    const scale = canvas.width / 540;
+    g.resetTransform();
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.imageSmoothingQuality = 'medium';
+    depth.fill(-500);
+    visible.length = 0;
+    for (const l of labels) {
+      const { normal: n, across: u, part, t } = l;
+      const nx = n[0] * cy + n[2] * sy,
+        nz = n[2] * cy - n[0] * sy;
+      const face = n[1] * sp + nz * cp;
+      if (face < -0.06) continue;
+      const ny = n[1] * cp - nz * sp;
+      let [x, y, z] = l.pos;
+      if (!part) {
+        const q = beat * (0.04 + 0.05 * t);
+        const twist = q * t * 1.65;
+        x = (x + z * twist) * (1 - q);
+        z = (z - x * twist) * (1 - q);
+        y -= 17 * beat * t;
+      } else if (part === 1) {
+        x *= 1 - 0.044 * atrial;
+        z *= 1 - 0.05 * atrial;
+        y += atrial * 5;
+      } else {
+        const p = part === 3 ? eject : beat * 0.55;
+        x += n[0] * p * 2;
+        y += p * (2 * n[1] - 3);
+        z += n[2] * p * 2;
+      }
+      const a = x * cy + z * sy,
+        b = z * cy - x * sy;
+      l.z = y * sp + b * cp;
+      const k = 1 / (1 - l.z / 1950);
+      l.x = a * k;
+      l.y = (y * cp - b * sp) * k;
+      l.dx = u[0] * cy + u[2] * sy;
+      l.dy = u[1] * cp - (u[2] * cy - u[0] * sy) * sp;
+      l.facing = face;
+      const incidence = max(0, sun * nx - ny * 0.32 + face * 0.8);
+      l.light =
+        0.16 +
+        face * 0.32 -
+        0.28 * nx -
+        0.13 * ny +
+        0.34 * incidence ** 5 +
+        l.shade +
+        (part >= 2 ? 0.19 : 0) +
+        beat * 0.115;
+      visible.push(l);
+      // Nearest baseline depths hide text on intersecting chambers. No fill
+      // or outline is drawn between the letters.
+      const i = (l.index = 48 + Math.round(l.x / 7) + 96 * (56 + Math.round(l.y / 7)));
+      const steps = Math.ceil(l.span / 12);
+      for (let j = -steps; j <= steps; j++) {
+        const d = (j * l.span) / (2 * steps);
+        const cell = i + Math.round((l.dx * d) / 7) + 96 * Math.round((l.dy * d) / 7);
+        const z = l.z + d * (u[1] * sp + (u[2] * cy - u[0] * sy) * cp);
+        depth[cell] = max(depth[cell], z);
+      }
+    }
+    for (const l of visible) {
+      const { index: i, x, y, dx, dy, word } = l;
+      const occlusion = max(depth[i], depth[i - 1], depth[i + 1], depth[i - 96], depth[i + 96]) - l.z;
+      if (occlusion > 28) continue;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 0.075) continue;
+      const k = scale / (1 - l.z / 1950);
+      const sign = dx < 0 ? -1 : 1;
+      const sx = (sign * k * l.span) / word.w,
+        sy = (sign * k * l.size) / 22 / len;
+      const h = min(1, (0.14 + 1.02 * l.facing) / len);
+      const tone = min(8, max(0, Math.round(l.light * 8)));
+      g.globalAlpha = min(1, (28 - occlusion) / 18, 0.33 + l.facing * 2.1);
+      g.setTransform(
+        dx * sx,
+        dy * sx,
+        -dy * sy * h,
+        dx * sy * h,
+        x * scale + canvas.width / 2,
+        y * scale + canvas.height / 2,
+      );
+      g.drawImage(sheets[tone], word.x, word.y, word.w, 44, -word.w / 2, -22, word.w, 44);
+    }
+    g.globalAlpha = 1;
+  }
+  return { draw, anchors, words, sheets };
 }

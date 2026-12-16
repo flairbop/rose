@@ -1,109 +1,68 @@
-// Decode short, synthesized stethoscope samples locally. The upper partials
-// carry the rhythm on speakers that cannot reproduce the fundamental.
-const files = ['lub', 'dub'].map((name) =>
-  fetch(new URL('../assets/' + name + '.wav', import.meta.url))
-    .then((r) => r.arrayBuffer())
-    .catch(() => null),
-);
+// A single precomputed loop keeps the double pulse independent of frame timing.
+// No sound is created or resumed from gestures on the artwork or letter.
+const period = 60 / 64;
 export function soundtrack(button) {
-  let ctx,
-    out,
-    muted = false,
-    buffers = [],
-    next = 0,
-    started = false,
-    lastBeat = 0;
-  function play(index, t) {
-    if (!buffers[index]) return;
-    const source = ctx.createBufferSource();
-    source.buffer = buffers[index];
-    source.connect(out);
-    source.start(t);
-  }
-  function chime(notes, volume) {
-    if (!ctx || muted) return;
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator(),
-        gain = ctx.createGain(),
-        t = ctx.currentTime + i * 0.075;
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(volume, t + 0.018);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.7);
-      osc.connect(gain).connect(out);
-      osc.start(t);
-      osc.stop(t + 2.8);
-    });
-  }
-  function sync() {
-    const on = started && !muted;
-    button.setAttribute('aria-pressed', String(on));
-    button.title = on ? 'Mute heartbeat' : 'Hear the heartbeat';
-    button.setAttribute('aria-label', button.title);
-    if (out) out.gain.setTargetAtTime(on ? 0.78 : 0, ctx.currentTime, 0.015);
-  }
-  function unlock() {
-    if (muted) return;
-    if (!ctx) {
-      const Context = window.AudioContext || window.webkitAudioContext;
-      if (!Context) {
-        button.hidden = true;
-        return;
+  let context,
+    gain,
+    origin,
+    pause,
+    enabled = false;
+  function setup() {
+    context = new (window.AudioContext || window.webkitAudioContext)();
+    const rate = context.sampleRate;
+    const buffer = context.createBuffer(1, Math.round(rate * period), rate);
+    const data = buffer.getChannelData(0);
+    for (const [start, hz, level, width] of [
+      [0.235, 63, 0.21, 0.058],
+      [0.524, 76, 0.12, 0.045],
+    ]) {
+      for (let i = Math.ceil(rate * period * start); i < data.length; i++) {
+        const t = i / rate - period * start;
+        const a = (1 - Math.exp(-t * 77)) ** 2 * Math.exp(-t / width);
+        const phase = 2 * Math.PI * hz * (t + 0.01 * (1 - Math.exp(-t * 32)));
+        data[i] += level * a * (Math.sin(phase) + 0.32 * Math.sin(2 * phase) + 0.09 * Math.sin(3 * phase));
       }
-      ctx = new Context();
-      out = ctx.createGain();
-      out.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
-      Promise.all(
-        files.map(async (file) => {
-          const bytes = await file;
-          return bytes && ctx.decodeAudioData(bytes);
-        }),
-      )
-        .then((data) => {
-          buffers = data;
-          next = 0;
-        })
-        .catch(() => {
-          button.title = 'Audio unavailable';
-        });
     }
-    started = true;
-    if (ctx.state !== 'running')
-      ctx.resume().catch(() => {
-        started = false;
-        sync();
-      });
-    sync();
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    gain = context.createGain();
+    gain.gain.value = 0;
+    source.connect(gain).connect(context.destination);
+    origin = context.currentTime;
+    source.start(origin);
   }
-  button.onclick = () => {
-    muted = started && !muted;
-    if (!muted) {
-      unlock();
-      next = 0;
-    } else sync();
+  function update() {
+    button.setAttribute('aria-pressed', String(enabled));
+    button.title = enabled ? 'Mute heartbeat' : 'Hear the heartbeat';
+    button.setAttribute('aria-label', button.title);
+    if (gain) gain.gain.setTargetAtTime(enabled ? 1 : 0, context.currentTime, enabled ? 0.045 : 0.013);
+  }
+  button.onclick = async () => {
+    try {
+      if (!context) setup();
+      enabled = !enabled;
+      update();
+      clearTimeout(pause);
+      if (enabled) await context.resume();
+      else
+        pause = setTimeout(() => {
+          if (!enabled) context.suspend();
+        }, 450);
+    } catch {
+      enabled = false;
+      update();
+      button.title = 'Audio unavailable';
+    }
   };
   document.addEventListener('visibilitychange', () => {
-    if (!ctx) return;
-    if (document.hidden) ctx.suspend();
-    else if (!muted) ctx.resume();
+    if (!context) return;
+    if (document.hidden) context.suspend();
+    else if (enabled) context.resume();
   });
-  sync();
+  update();
   return {
-    unlock,
-    chime,
-    update(bpm, phase) {
-      if (!ctx || !buffers[0] || muted || document.hidden || ctx.state !== 'running') return phase;
-      const now = ctx.currentTime,
-        period = 60 / bpm;
-      if (now < next - 0.05) return (0.26 + (now - lastBeat) / period) % 1;
-      // The first beat gives immediate feedback. Resync to the visual clock
-      // after a suspended tab or a dropped frame.
-      if (!next || next < now - 0.15) next = now + 0.01;
-      lastBeat = next;
-      play(0, next);
-      play(1, next + period * 0.275);
-      next += period;
-      return (0.26 + (now - lastBeat) / period) % 1;
-    },
+    phase: (fallback) =>
+      enabled && context?.state === 'running' ? ((context.currentTime - origin) / period) % 1 : fallback,
   };
 }

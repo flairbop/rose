@@ -10,13 +10,13 @@
     />
     <title>Rose · For you</title>
     <link rel="icon" href="assets/heart.svg" />
-    <link rel="preload" as="image" href="assets/myocardium.png" />
     <link rel="preload" as="font" href="assets/Allura.ttf" type="font/ttf" crossorigin />
-    <link rel="stylesheet" href="style.css" />
-    <script type="module" src="src/app.js"></script>
+    <link rel="stylesheet" href="style.css?v=3" />
+    <script type="module" src="src/app.js?v=3"></script>
   </head>
   <body>
     <main id="stage" aria-label="Rose">
+      <div id="floor"></div>
       <canvas id="sky" aria-hidden="true"></canvas>
       <canvas
         id="heart"
@@ -25,24 +25,23 @@
         aria-label="Open my heart. Drag or swipe with two fingers to turn it."
       ></canvas>
       <canvas id="light" aria-hidden="true"></canvas>
-      <button id="envelope" aria-label="Open your love letter" hidden>
-        <span class="pocket"></span>
-        <span class="lining"></span>
-        <span class="front"></span>
-        <span class="lid"></span>
-        <img src="assets/seal.svg" alt="" />
-        <span class="hint">For you</span>
+      <button id="envelope" hidden>
+        <span>Open my letter</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
       </button>
       <section id="letter" aria-label="Your letter" hidden>
-        <img id="paper" alt="" />
-        <div class="actions">
-          <button id="return" aria-label="Return to the heart">
-            <svg viewBox="0 0 24 24"><path d="M9 5 2 12l7 7M3 12h12q6 0 6 6" /></svg>Back
-          </button>
-          <a id="save" download="A-letter-for-you.png">
-            <svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4" /></svg>Save letter
-          </a>
-        </div>
+        <article>
+          <div id="poem"></div>
+          <div class="actions">
+            <button id="return">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 2 12l7 7M3 12h12q6 0 6 6" /></svg>Back
+            </button>
+            <button id="save">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4" /></svg
+              >Save letter
+            </button>
+          </div>
+        </article>
       </section>
     </main>
     <button id="sound" aria-label="Hear the heartbeat" aria-pressed="false">
@@ -51,6 +50,5 @@
         <path class="slash" d="M3 2l23 20" />
       </svg>
     </button>
-    <img id="cursor" src="assets/heart.svg" alt="" hidden />
   </body>
 </html>

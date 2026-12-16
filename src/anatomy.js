@@ -1,5 +1,4 @@
-import { translations } from './words.js';
-const { sin, cos, PI, hypot, exp, min, max, abs } = Math;
+const { sin, cos, PI, hypot, exp, min, max } = Math;
 const tau = PI * 2,
   clamp = (x) => min(1, max(0, x));
 const add = (a, b, f = 1) => a.map((x, i) => x + b[i] * f);
@@ -33,174 +32,89 @@ function spline(nodes, t) {
       0.5 * s * (c[j] - a[j] + s * (2 * a[j] - 5 * x + 4 * c[j] - d[j] + s * (3 * (x - c[j]) + d[j] - a[j]))),
   );
 }
-// Pack the surfaces into one texture. Red carries typeset ink, green the
-// coronary vessels and blue the scattered points of light.
-export function anatomy(bake = false) {
-  const atlas = document.createElement('canvas');
-  atlas.width = atlas.height = bake ? 4096 : 1;
-  const ink = atlas.getContext('2d', { alpha: false, willReadFrequently: true });
-  let top = 0,
-    left = 0,
-    shelf = 0,
-    sequence = 0,
-    seed = 412;
+// Each entry is a complete language run on a curved baseline. The surface
+// only provides coordinates and never contributes ink of its own.
+export function anatomy(words) {
+  const labels = [],
+    anchors = [];
+  let sequence = 0,
+    seed = 482;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const vertices = [],
-    indices = [],
-    anchors = [],
-    samples = [];
-  function paint(width, height, rows, part) {
-    if (left + width + 8 > 4096) {
-      top += shelf;
-      left = shelf = 0;
-    }
-    const x = left + 4,
-      y = top + 4;
-    left += width + 8;
-    shelf = max(shelf, height + 8);
-    if (y + height > 4096) throw Error('Texture overflow');
-    if (!bake) return [x, y];
-    ink.save();
-    ink.translate(x, y);
-    ink.beginPath();
-    ink.rect(0, 0, width, height);
-    ink.clip();
-    const step = height / rows;
-    ink.textBaseline = 'middle';
-    for (let i = 0; i < rows; i++) {
-      const size = Math.round(step * 0.95);
-      ink.font = '600 ' + size + 'px Georgia, "Times New Roman", serif';
-      let total = 0,
-        runs = [];
-      while (total < width - size * 1.6) {
-        const id = (83 * sequence++ + 28) % 150,
-          text = translations[id][1];
-        const m = ink.measureText(text),
-          len = m.width + size * 0.46;
-        runs.push({ text, id, len, offset: (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 });
-        total += len;
+  function rowsOfWords(part, rows, spacing) {
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i],
+        before = rows[max(0, i - 1)],
+        after = rows[min(i + 1, rows.length - 1)];
+      const circumference =
+        part === 0
+          ? tau * hypot(...add(row.at(PI / 2), row.center, -1)) * 0.885
+          : part === 1
+            ? tau * hypot(...add(row.at(0), row.center, -1))
+            : row.r * tau;
+      if (circumference < 24) continue;
+      const count = max(4, Math.round(circumference / (spacing * 5.25)));
+      const runs = [];
+      let total = 0;
+      for (let j = 0; j < count; j++) {
+        const id = (sequence++ * 83 + 28) % words.length,
+          word = words[id];
+        const width = min(8.6, max(2.7, word.w / 22 + 0.42));
+        total += width;
+        runs.push({ word, width });
       }
-      ink.save();
-      ink.scale(width / total, 1);
-      let cursor = 0;
-      for (const run of runs) {
-        ink.fillStyle = 'rgb(' + Math.round(164 + 91 * rand()) + ',0,0)';
-        ink.fillText(run.text, cursor + size * 0.23, (i + 0.5) * step + run.offset);
-        cursor += run.len;
-      }
-      ink.restore();
-    }
-    ink.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < (width * height) / 210; i++) {
-      ink.fillStyle = 'rgba(0,0,255,' + (0.2 + rand() * 0.8) + ')';
-      const s = rand() ** 4 * 3.3 + 0.9;
-      ink.fillRect(width * rand(), height * rand(), s, s);
-    }
-    if (part === 0) {
-      // Trace the interventricular groove, then fork tapered branches across the muscle.
-      const vein = (from, to, offset, span, bow, weight) => {
-        const line = new Path2D();
-        for (let j = 0; j <= 100; j++) {
-          const q = j / 100,
-            t = from + (to - from) * q;
-          const angle =
-            0.66 -
-            1.14 * t +
-            offset +
-            span * q +
-            bow * sin(q * PI) +
-            0.026 * sin(t * 36) +
-            0.01 * sin(57 * t + q);
-          line.lineTo(width * (0.5 + angle / tau), (height * Math.acos(1 - 2 * t)) / PI);
-        }
-        ink.lineCap = 'round';
-        ink.globalCompositeOperation = 'source-over';
-        ink.strokeStyle = '#080000';
-        ink.lineWidth = weight * 3;
-        ink.stroke(line);
-        ink.strokeStyle = '#00a800';
-        ink.shadowColor = '#00ff00';
-        ink.shadowBlur = weight * 2.1;
-        ink.lineWidth = weight;
-        ink.stroke(line);
-        ink.shadowBlur = 0;
-        ink.lineWidth = weight * 0.32;
-        ink.strokeStyle = '#00ff00';
-        ink.stroke(line);
-      };
-      for (let i = 0; i < 6; i++) {
-        const t = 0.205 + 0.109 * i + 0.042 * rand();
-        for (let d of [-1, 1]) {
-          const end = min(0.965, t + 0.058 + rand() * 0.165);
-          const span = d * (1.34 - i * 0.13) * (0.6 + rand() * 0.52);
-          const bow = d * (rand() * 0.28 - 0.12);
-          vein(t, end, 0, span, bow, 3.9 - i * 0.38);
-          vein((t + end) * 0.5, min(0.97, end + 0.065), span * 0.5 + bow, 0.26 * d, 0, 1.7);
-        }
-      }
-      vein(0.134, 0.956, 0, 0, 0, 8);
-      vein(0.21, 0.74, 0.04, 0.12, 0.008, 2.3);
-    }
-    ink.restore();
-    return [x, y];
-  }
-  // Each row provides a closed cross section and a local pulse origin.
-  function mesh(part, rows, around, length, circumference, lines) {
-    const width = Math.round(circumference * 3),
-      height = Math.round(length * 3);
-    const [x, y] = paint(width, height, lines, part);
-    const base = vertices.length / 13;
-    for (let j = 0; j < rows.length; j++) {
-      const row = rows[j],
-        v = j / (rows.length - 1);
-      for (let i = 0; i <= around; i++) {
-        const u = i / around,
-          angle = (u - 0.5) * tau;
-        const pos = row.at(angle);
-        const across = add(row.at(angle + 0.005), row.at(angle - 0.005), -1);
-        const down = add(rows[min(rows.length - 1, j + 1)].at(angle), rows[max(0, j - 1)].at(angle), -1);
-        let normal = unit(cross(across, down));
+      let u = rand() * tau;
+      for (const { word, width } of runs) {
+        const arc = (width / total) * tau;
+        const a = u + arc * 0.5;
+        u += arc;
+        const pos = row.at(a);
+        const tangent = add(row.at(a + 0.005), row.at(a - 0.005), -1);
+        const across = unit(tangent),
+          along = add(after.at(a), before.at(a), -1);
+        let normal = unit(cross(across, along));
         const radial = add(pos, row.center, -1);
-        if (normal.reduce((a, x, k) => a + x * radial[k], 0) < 0) normal = normal.map((x) => -x);
-        const groove = part === 0 ? exp(-66 * (1 - cos(angle - 0.66 + 1.14 * row.t))) : 0;
-        const edge = part >= 2 && row.open ? 1 : 0;
-        vertices.push(
-          ...pos,
-          ...normal,
-          (x + u * width) / 4096,
-          (y + v * height) / 4096,
+        if (normal.reduce((sum, x, k) => sum + x * radial[k], 0) < 0) normal = normal.map((x) => -x);
+        const groove = part === 0 ? exp(-110 * (1 - cos(a - 0.66 + 1.14 * row.t))) : 0;
+        const span = hypot(...tangent) * 100 * arc * (arc > 1 ? 0.91 : 1);
+        const thickness = hypot(...cross(across, along)) / (i === 0 || i === rows.length - 1 ? 1 : 2);
+        const size = min(thickness * 1.01, (span * 29) / word.w, spacing * 1.17);
+        labels.push({
+          pos,
           part,
-          row.t,
-          groove,
-          edge,
-          row.r,
-        );
-        if (j && i) {
-          const k = base + j * (around + 1) + i;
-          indices.push(k - around - 2, k - around - 1, k, k - around - 2, k, k - 1);
-        }
-        if (i < around && j % 2 === 0 && i % 3 === 0) samples.push({ pos, normal, part });
-        if (i < around && (i * 67 + j * 43) % 101 < 5) anchors.push(pos);
+          word,
+          t: row.t,
+          across,
+          normal,
+          span: span * 0.978,
+          size,
+          shade: 0.15 * rand() - 0.065 - 0.36 * groove,
+          x: 0,
+          y: 0,
+          z: 0,
+          dx: 0,
+          dy: 0,
+          facing: 0,
+          index: 0,
+          light: 0,
+        });
+        anchors.push(pos);
       }
     }
   }
   const sections = (count, fn) =>
     Array.from({ length: count + 1 }, (_, i) => fn(0.001 + (0.998 * i) / count));
-  mesh(
+  rowsOfWords(
     0,
-    sections(62, (v) => {
+    sections(49, (v) => {
       const t = latitude(v);
       return { t, at: (a) => wall(t, a), center: wall(t, 0, 0), r: 0 };
     }),
-    106,
-    528,
-    1000,
-    57,
+    10.9,
   );
   function atrium(x, y, z, w, h, d, tilt) {
-    mesh(
+    rowsOfWords(
       1,
-      sections(26, (v) => {
+      sections(23, (v) => {
         const t = latitude(v),
           q = sin(PI * v);
         return {
@@ -214,17 +128,13 @@ export function anatomy(bake = false) {
           },
         };
       }),
-      44,
-      245,
-      445,
-      31,
+      10,
     );
   }
   atrium(-109, -55, 18, 85, 89, 87, 0.36);
   atrium(126, -59, 4, 72, 69, 88, -0.36);
   function vessel(nodes, part = 2) {
     let side = [0, 0, 1],
-      length = 0,
       last,
       rows = [];
     for (let i = 0; i <= 320; i++) {
@@ -232,25 +142,18 @@ export function anatomy(bake = false) {
         [x, y, z, r] = spline(nodes, t),
         center = [x, y, z];
       const delta = last ? hypot(...add(center, last, -1)) : 0;
-      if (last && delta < 4.2 && i !== 320) continue;
-      length += delta;
+      if (last && delta < (r < 20 ? 5.6 : 7.2) && i !== 320) continue;
+
       const axis = unit(add(spline(nodes, t + 0.004), spline(nodes, t - 0.004), -1).slice(0, 3));
       const across = unit(cross(side, axis));
       side = unit(cross(axis, across));
       const up = side;
       const at = (a) => add(add(center, across, r * sin(a)), up, r * cos(a));
-      rows.push({ t, center, r, at, open: i === 320 && (y < -220 || abs(x) > 160) });
+      rows.push({ t, center, r, at });
       last = center;
     }
     const r = rows.reduce((s, row) => s + row.r, 0) / rows.length;
-    mesh(
-      part,
-      rows.filter((_, i) => !(i % 2) || i === rows.length - 1),
-      28,
-      length,
-      r * tau,
-      Math.round(length / (r < 20 ? 5.2 : 6.8)),
-    );
+    rowsOfWords(part, rows, r < 20 ? 5.8 : 7.5);
   }
   // Aortic arch, its three branches and the superior vena cava.
   vessel(
@@ -337,5 +240,5 @@ export function anatomy(bake = false) {
     ],
     2,
   );
-  return { vertices: new Float32Array(vertices), indices: new Uint16Array(indices), atlas, anchors, samples };
+  return { labels, anchors };
 }

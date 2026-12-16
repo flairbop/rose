@@ -1,351 +1,234 @@
-import { translations } from './words.js';
-import { project } from './heart.js';
-const { min, max, cos, sin, hypot, exp, random, PI, abs } = Math;
-const tau = PI * 2,
-  clamp = (x) => min(1, max(0, x)),
-  lerp = (x, y, t) => x + (y - x) * t;
-export const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
-const colors = ['#ff258a', '#ff5fa6', '#ffa2ce', '#ffcee1', '#fff2f8'];
-const times = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
-function sprite(stops) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d'),
-    gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  stops.forEach(([p, color]) => gr.addColorStop(p, color));
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 128, 128);
-  return c;
+import { project } from './heart.js?v=3';
+const { sin, cos, min, max, abs, exp, hypot, PI } = Math;
+const tau = 2 * PI;
+const lerp = (a, b, t) => a + (b - a) * t;
+export function smooth(t) {
+  t = min(1, max(0, t));
+  return t * t * (3 - 2 * t);
 }
-const glow = sprite([
-  [0, '#fff2f9'],
-  [0.05, '#ff9fc9ed'],
-  [0.18, '#ff208b9e'],
-  [0.55, '#ed006332'],
-  [1, '#ec006000'],
-]);
-const haze = sprite([
-  [0, '#96003b'],
-  [0.5, '#400322ac'],
-  [1, '#2b051800'],
-]);
-const petalPath = new Path2D('M0 12C-4 6 -17 -5 -7 -11 Q-2 -13 0 -8 Q8 -13 9 -5 Q10 4 0 12');
-function bloom(g, x, y, r, h, a, img = glow) {
-  if (a <= 0) return;
-  g.globalAlpha = clamp(a);
-  g.drawImage(img, x - r, y - h, r * 2, h * 2);
-}
-function glint(g, x, y, r, a) {
-  bloom(g, x, y, r * 3, r * 3, a);
-  g.globalAlpha = clamp(a);
-  g.fillStyle = '#ffdbed';
-  g.beginPath();
-  g.moveTo(x - r, y);
-  g.quadraticCurveTo(x, y, x, y - 1.5 * r);
-  g.quadraticCurveTo(x, y, x + r, y);
-  g.quadraticCurveTo(x, y, x, y + r * 1.5);
-  g.quadraticCurveTo(x, y, x - r, y);
-  g.fill();
-}
-export function effects(sky, light) {
-  const bg = sky.getContext('2d', { alpha: false }),
-    g = light.getContext('2d');
-  const dust = times(775, () => ({
-    a: tau * random(),
-    r: 145 + random() ** 1.7 * 560,
-    p: random() * tau,
-    s: 0.42 + random() ** 5 * 1.85,
-  }));
-  let words = [],
-    embers = [],
-    petals = [],
-    rings = [],
-    carry = 0;
-  function backdrop(s) {
-    const { w, h, k, dpr, time: t, beat, solid, yaw } = s;
-    bg.setTransform(dpr, 0, 0, dpr, 0, 0);
-    bg.globalAlpha = 1;
-    bg.fillStyle = '#000';
-    bg.fillRect(0, 0, w, h);
-    bg.translate(w / 2, h / 2);
-    bloom(bg, 0, 0, k * 493, k * 482, 0.56 + beat * 0.09, haze);
-    bg.scale(k, k);
-    bloom(bg, 0, 32, 321, 387, solid * (0.34 + beat * 0.12), haze);
-    const x = -69 * cos(yaw) + 18 * sin(yaw);
-    bloom(bg, x, 344, 230 + beat * 32, 36 + beat * 7, solid * 0.48);
-    bloom(bg, x, 344, 154 + beat * 16, 7 + beat * 3, solid * 0.63);
-    for (const p of dust) {
-      const a = p.a + 0.014 * t + sin(t * 0.22 + p.p) * 0.038;
-      const x = p.r * cos(a) * 1.12,
-        y = p.r * sin(a) + 8 * cos(p.p + t * 0.62);
-      const alpha = (0.54 + 0.46 * sin(p.p + t * 1.6)) * (1 - smooth((p.r - 190) / 475));
-      bg.globalAlpha = alpha * 0.8;
-      bg.fillStyle = '#ff74b2';
-      bg.fillRect(x, y, p.s, p.s);
-      if (p.s > 1.47) bloom(bg, x, y, p.s * 4, p.s * 4, alpha * 0.54);
-      if (p.s > 2.17) glint(bg, x, y, 4.2, alpha * 0.72);
+
+// The envelope has no paper, frame or icon. Assign all 150 phrases to
+// baselines around the folds, interior and a tiny heart-shaped stamp.
+function letterform() {
+  const slots = [];
+  function line(x, y, x2, y2, count, size, tone) {
+    const dx = (x2 - x) / count,
+      dy = (y2 - y) / count;
+    for (let i = 0; i < count; i++) {
+      slots.push({
+        x: x + (i + 0.5) * dx,
+        y: y + (i + 0.5) * dy,
+        angle: Math.atan2(dy, dx),
+        width: hypot(dx, dy) * 0.94,
+        size,
+        tone,
+      });
     }
   }
-  function burst(s, anchors) {
-    const { w, h, k, combo } = s,
-      force = 1 + combo * 0.16;
-    const r0 = min(w * 0.39, h * 0.31);
-    // Golden-angle sampling keeps messages distributed at different depths.
-    words = translations.map(([, text], i) => {
-      const origin = anchors[(i * 29) % anchors.length];
-      const [x, y] = project(origin, s),
-        old = words[i];
-      const a = i * 2.399963 + random() * 0.19;
-      const r = 0.34 + 0.66 * Math.sqrt((i + 0.5) / 150);
-      const tx = cos(a) * r * 0.49,
-        ty = sin(a) * r * 0.49;
-      const depth = 0.28 + 0.72 * random() ** 1.7;
-      const speed = (0.75 + random() * 0.62) * force;
-      const px = old?.sx ?? x * k,
-        py = old?.sy ?? y * k;
+  const w = 205,
+    h = 126;
+  for (const d of [-1, 1]) {
+    line(-w, d * h, w, d * h, 9, 11, 7);
+    line(d * w, -h, d * w, h, 5, 11, 6);
+  }
+  line(-w + 5, -h + 6, -41, -5, 6, 11, 8);
+  line(41, -5, w - 5, -h + 6, 6, 11, 8);
+  line(-w + 6, h - 6, -47, -1, 5, 10, 6);
+  line(47, -1, w - 6, h - 6, 5, 10, 6);
+  // Leave air between each fold and its lining.
+  for (let j = 0; j < 16; j++) {
+    const y = -109 + j * 14.5;
+    const gap = 13;
+    const crease = y < -7 ? ((27 - y) * w) / 153 : 45 + ((y + 6) * 160) / 132;
+    const center = min(185, crease - gap),
+      outer = min(190, crease + gap);
+    const middle = abs(y - 21) < 48 ? 49 : 0;
+    for (const d of [-1, 1]) {
+      function strip(a, b, n, tone) {
+        if (b - a < 22) return;
+        line(d === 1 ? a : -b, y, d === 1 ? b : -a, y, n, 11, tone);
+      }
+      strip(middle, center, Math.ceil((center - middle) / 68), y < 0 ? 4 : 3);
+      strip(outer, 190, Math.ceil((190 - outer) / 68), 2);
+    }
+  }
+  const seal = [];
+  for (const [j, width] of [24, 37, 39, 35, 28, 21, 14, 8].entries()) {
+    const y = -9 + j * 9;
+    if (j < 2) {
+      for (const d of [-1, 1])
+        seal.push({ x: (d * (width + 4)) / 2, y, width: width - 4, size: 8, tone: 8, angle: 0 });
+    } else seal.push({ x: 0, y, width: width * 2, size: 8.8, tone: 8, angle: 0 });
+  }
+  return [...seal, ...slots];
+}
+export const mailScale = (w, h) => min(w / 515, h / 578, 1.18);
+
+export function effects(sky, light, heart) {
+  const bg = sky.getContext('2d'),
+    g = light.getContext('2d');
+  const slots = letterform();
+  const { words, sheets, anchors } = heart;
+  let field = [],
+    sparks = [],
+    carry = 0;
+  function backdrop(s) {
+    const { w, h, k, dpr } = s;
+    bg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bg.clearRect(0, 0, w, h);
+    bg.translate(w / 2, h / 2);
+    // Static pinpricks are painted once per resize.
+    for (let i = 0; i < 460; i++) {
+      const a = i * 2.39996,
+        r = k * (205 + 355 * (0.5 + 0.5 * sin(i * 31.67)));
+      const x = r * cos(a) * 1.24,
+        y = r * sin(a);
+      const radius = 0.3 + (i % 13 === 0 ? 0.86 : 0.31);
+      bg.fillStyle = 'rgba(255,111,172,' + (0.18 + 0.13 * cos(i * 61)) + ')';
+      bg.beginPath();
+      bg.arc(x, y, radius, 0, tau);
+      bg.fill();
+    }
+  }
+  function fromLetter(s) {
+    sparks = [];
+    for (const p of field) {
+      p.x = s.w * 0.49 * cos(p.p);
+      p.y = s.h * 0.48 * sin(p.p);
+      p.vx = p.vy = 0;
+    }
+  }
+  function burst(s) {
+    const power = 1 + s.combo * 0.09;
+    // Assign shorter words to shorter runs. The particles retain the same
+    // origin through each repeated impulse and the final return.
+    const order = [...words].sort((a, b) => a.w - b.w);
+    const targets = [...slots].sort((a, b) => a.width - b.width);
+    field = order.map((word, i) => {
+      const target = targets[i],
+        origin = anchors[(i * 31 + 77) % anchors.length];
+      const [x, y] = project(origin, s);
+      const old = s.combo ? field[i] : null;
+      const a = Math.atan2(target.y, target.x) + 0.69 * sin(i * 4.9);
+      const d = (0.26 + 0.23 * (0.5 + 0.5 * cos(i * 2.32))) * power;
+      const px = old?.sx ?? x * s.k,
+        py = old?.sy ?? y * s.k;
       return {
-        text,
+        word,
         origin,
-        tx,
-        ty,
-        p: random() * tau,
-        depth,
+        target,
         x: px,
         y: py,
         sx: px,
         sy: py,
-        size: max(10, min(18, r0 * 0.078)) * (0.61 + depth * 0.55),
-        vx: (tx * w - px) * speed * 4.4,
-        vy: (ty * h - py) * speed * 4.4,
-        color: colors[min(4, Math.floor(random() * 5 + combo * 0.32))],
+        vx: (cos(a) * s.w * d - px * 0.66) * 3.9,
+        vy: (sin(a) * s.h * d - py * 0.66) * 3.9,
+        p: i * 2.39996,
+        delay: 0.16 * (1 + cos(i * 3.12)),
       };
     });
-    embers = times(1400, (i) => {
-      const a = random() * tau,
-        r = (0.12 + random() ** 1.8) * hypot(w, h) * 0.78 * force;
-      const [x, y] = project(anchors[i % anchors.length], s);
+    sparks = Array.from({ length: 365 }, (_, i) => {
+      const a = i * 2.4,
+        r = (0.19 + 0.8 * Math.random() ** 1.7) * hypot(s.w, s.h) * 0.69 * power;
       return {
-        a,
-        r,
-        x: x * k,
-        y: y * k,
-        life: 0.62 + random() ** 1.26 * 3.1,
-        spin: (random() - 0.5) * 0.96,
-        size: 0.45 + random() ** 3 * 2.6,
+        x: cos(a) * r,
+        y: sin(a) * r,
+        s: 0.45 + Math.random() ** 3 * 1.9,
+        life: 0.6 + Math.random() * 1.9,
       };
     });
-    petals = times(74, () => ({
-      a: random() * tau,
-      z: random(),
-      p: random() * tau,
-      v: random() * 0.8 + 0.26,
-    }));
-    rings = times(4, (i) => ({
-      a: (random() - 0.5) * 2,
-      f: i === 0 ? 1 : 0.3 + random() * 0.42,
-      delay: i * 0.067,
-    }));
   }
   function step(s, dt) {
-    const { age, pointer: m, w, h } = s;
-    const speed = min(1, hypot(m.vx, m.vy) / 470),
-      radius = min(208, w * 0.38);
-    const drag = exp(-dt * (age < 1 ? 5.4 : 1.93));
-    for (let i = 0; i < words.length; i++) {
-      const p = words[i],
-        dx = p.x - m.x + w / 2,
-        dy = p.y - m.y + h / 2;
-      const wake = speed * exp(-(dx * dx + dy * dy) / (radius * radius));
-      const wave = p.p + s.time * 0.8,
-        spring = age < 1 ? 8 : 1.37;
-      const boundaryX = max(0, abs(p.x) - w * 0.43),
-        boundaryY = max(0, abs(p.y) - h * 0.46);
-      let fx = (p.tx * w - p.x) * spring + 33 * sin(wave + p.y * 0.008) - Math.sign(p.x) * boundaryX * 14;
-      let fy =
-        (p.ty * h - p.y) * spring + 28 * cos(wave * 0.83 - p.x * 0.01) - Math.sign(p.y) * boundaryY * 14;
-      fx += wake * (m.vx * 0.75 - 7 * dy + 3 * dx);
-      fy += wake * (m.vy * 0.75 + 7 * dx + 3 * dy);
-      // A soft exclusion ellipse clears space for the seal.
-      const rx = min(w * 0.4, 211),
-        ry = min(h * 0.28, 198);
-      const near = 1 - smooth((hypot(p.x / rx, p.y / ry) - 0.86) * 2);
-      fx += p.x * near * 9;
-      fy += p.y * near * 9;
-      for (let j = 0; j < i; j++) {
-        const q = words[j],
-          dy = p.y - q.y,
-          gap = (p.size + q.size) * 0.64;
-        if (abs(dy) > gap || abs(p.x - q.x) > (p.size + q.size) * 2.65) continue;
-        const impulse = (gap - abs(dy)) * (dy < 0 ? -1 : 1) * dt * 15;
-        p.vy += impulse;
-        q.vy -= impulse;
-      }
-      p.vx = (p.vx + fx * dt) * drag;
-      p.vy = (p.vy + fy * dt) * drag;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
+    const { pointer: m, w, h } = s;
+    const damp = exp(-dt * 3.9),
+      speed = min(1, hypot(m.vx, m.vy) / 500);
+    for (const p of field) {
+      const dx = p.x + w / 2 - m.x,
+        dy = p.y + h / 2 - m.y;
+      const wake = speed * exp(-(dx * dx + dy * dy) / 19000);
+      const t = p.p + s.time;
+      p.vx = (p.vx + dt * (sin(t) * 56 + wake * (m.vx - 6 * dy))) * damp;
+      p.vy = (p.vy + dt * (cos(t) * 61 + wake * (m.vy + 6 * dx))) * damp;
+      p.x += dt * p.vx;
+      p.y += dt * p.vy;
     }
   }
-  function effectsLayer(s, dt, anchors) {
-    const { w, h, dpr, age: t, back, k, time } = s;
+  function draw(s, dt) {
+    const { w, h, dpr, age: t, back, opening } = s;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    if (!isFinite(t)) {
-      if (!anchors) return;
-      // Flecks of light lift off the surface and fade with the ejection wave.
-      g.save();
-      g.translate(w / 2, h / 2);
-      g.scale(k, k);
-      g.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 165; i++) {
-        const a = (time * 0.46 + i * 0.618) % 1;
-        const [x, y, z] = project(anchors[(i * 17) % anchors.length], s);
-        if (z < 0) continue;
-        const r = 1 + a * a * 0.24;
-        const alpha = (0.27 + 0.59 * s.eject) * sin(a * PI) ** 1.5;
-        const px = x * r + sin(i * 3 + a * 4) * 4,
-          py = y * r - a * 13;
-        if (i % 8 === 0) glint(g, px, py, 2.2 + 3 * s.eject, alpha);
-        else {
-          bloom(g, px, py, 5, 5, alpha);
-          g.globalAlpha = alpha;
-          g.fillStyle = '#ffe1ee';
-          g.fillRect(px, py, 1.4, 1.4);
-        }
-      }
-      g.restore();
-      return;
-    }
-    carry += dt;
-    while (carry >= 1 / 90) {
-      step(s, 1 / 90);
-      carry -= 1 / 90;
-    }
-    g.save();
+    if (!isFinite(t)) return;
     g.translate(w / 2, h / 2);
-    g.globalCompositeOperation = 'lighter';
-    // A slowly turning ribbon of sparks orbits the envelope after the shock wave.
-    const orbit = smooth(t * 1.35) * (1 - back) * (s.open ? 0.2 : 1);
-    if (orbit > 0) {
-      const r = min(w * 0.43, h * 0.39, 254);
-      for (let j = 0; j < 188; j++) {
-        const a = j * 2.39996 + t * 0.32;
-        const offset = 1 + 0.095 * sin(j * 12.4 + t);
-        const x = r * offset * cos(a),
-          y = r * offset * (0.69 * sin(a) - 0.29 * cos(a));
-        const brightness = orbit * (0.46 + 0.42 * sin(t * 2.15 + j * 1.84));
-        if (j % 15 === 0) glint(g, x, y, 3.8, brightness);
-        else bloom(g, x, y, 4, 4, brightness);
+    if (t < 2.4) {
+      carry += dt;
+      while (carry > 1 / 90) {
+        step(s, 1 / 90);
+        carry -= 1 / 90;
       }
     }
-    const size = hypot(w, h);
-    if (t < 1.52) {
-      const flash = exp(-t * 4.6);
-      bloom(g, 0, 0, w, h, flash);
-      const edge = g.createRadialGradient(0, 0, 0, 0, 0, size * 0.5);
-      edge.addColorStop(0, '#ff007f00');
-      edge.addColorStop(1, '#ff218b');
-      g.globalAlpha = flash * 0.72;
-      g.fillStyle = edge;
-      g.fillRect(-w / 2, -h / 2, w, h);
-      for (const ring of rings) {
-        const a = clamp((t - ring.delay) / 1.19);
-        if (!a || a === 1) continue;
-        const r = size * (0.015 + 0.56 * (1 - (1 - a) ** 2));
-        g.save();
-        g.rotate(ring.a);
-        g.scale(1, ring.f);
-        for (const width of [26, 9, 1.5]) {
-          g.lineWidth = width;
-          g.globalAlpha = (1 - a) ** 2 * (width === 1.5 ? 0.92 : 0.13);
-          g.strokeStyle = width === 1.5 ? '#ffc1e1' : '#ff2c8f';
-          g.beginPath();
-          g.arc(0, 0, r, 0, tau);
-          g.stroke();
-        }
-        g.restore();
-      }
-    }
-    for (const p of embers) {
-      const a = t / p.life;
-      if (a >= 1) continue;
-      const r = p.r * (1 - exp(-t * 3.85)),
-        angle = p.a + p.spin * t;
-      const x = r * cos(angle) + p.x * exp(-4 * t),
-        y = r * sin(angle) + p.y * exp(-4 * t) + t * t * 18;
-      const alpha = (1 - a) ** 1.35;
-      if (p.size > 1.22) {
-        const tail = exp(-t * 4.8) * p.r * 0.14;
-        g.globalAlpha = alpha * 0.64;
-        g.strokeStyle = '#ff65af';
-        g.lineWidth = p.size * 0.43;
+    const unfold = smooth(opening / 0.78);
+    if (t < 2.55 && !s.returningFromLetter) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      for (const p of sparks) {
+        const a = t / p.life;
+        if (a >= 1) continue;
+        const r = 1 - exp(-t * 3.5),
+          tail = 0.17 * exp(-t * 5);
+        g.globalAlpha = (1 - a) ** 1.5 * (1 - unfold);
+        g.strokeStyle = p.s > 1.6 ? '#ffcee7' : '#ff388b';
+        g.lineWidth = p.s;
         g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x - cos(angle) * tail, y - sin(angle) * tail);
+        g.moveTo(p.x * r, p.y * r + t * t * 17);
+        g.lineTo(p.x * (r - tail), p.y * (r - tail) + t * t * 17 + 1.3);
         g.stroke();
-        bloom(g, x, y, p.size * 5, p.size * 5, alpha * 0.78);
       }
-      if (p.size > 2.95) glint(g, x, y, 8, alpha);
-      g.globalAlpha = alpha;
-      g.fillStyle = '#fff1fa';
-      g.fillRect(x, y, p.size, p.size);
+      for (let i = 0; i < 2; i++) {
+        const a = min(1, max(0, (t - i * 0.1) / 0.85));
+        if (!a || a === 1) continue;
+        g.strokeStyle = '#ff7eb5';
+        g.lineWidth = 1.5;
+        g.globalAlpha = (1 - a) ** 3;
+        g.beginPath();
+        g.arc(0, 0, hypot(w, h) * (0.05 + 0.49 * (1 - (1 - a) ** 2)), 0, tau);
+        g.stroke();
+      }
+      g.restore();
     }
-    g.globalCompositeOperation = 'source-over';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    for (const p of words) {
+    const size = mailScale(w, h),
+      float = 0;
+    const twist = back * (1 - back) * 3.7;
+    const vanish = (1 - unfold) * (s.returningFromLetter ? smooth(t / 0.38) : 1);
+    g.imageSmoothingQuality = 'medium';
+    for (const p of field) {
+      const { target: q, word } = p;
+      const settle = s.returningFromLetter ? 0 : smooth((t - 0.46 - p.delay) / 1.3);
+      const turn = sin(p.p) * 0.74 * settle * (1 - settle) * 4;
+      const mx = lerp(p.x * cos(turn) - p.y * sin(turn), q.x * size, settle);
+      const my = lerp(p.y * cos(turn) + p.x * sin(turn), (q.y - 26) * size + float, settle);
       const [ox, oy] = project(p.origin, s);
-      const a = back * (1 - back) * 4;
-      const x = (p.sx = lerp(p.x * cos(a) - p.y * sin(a), ox * k, back));
-      const y = (p.sy = lerp(p.y * cos(a) + p.x * sin(a), oy * k, back));
-      const mask = smooth((hypot(x / min(w * 0.43, 222), y / min(h * 0.33, 202)) - 0.78) * 1.7);
-      g.globalAlpha = clamp(
-        (0.075 + p.depth ** 2.2 * 0.96) * (s.open ? 0.065 : 0.85) * (1 - smooth((back - 0.42) * 1.85)) * mask,
+      const x = (p.sx = lerp(mx * cos(twist) - my * sin(twist), ox * s.k, back));
+      const y = (p.sy = lerp(my * cos(twist) + mx * sin(twist), oy * s.k, back));
+      const a = lerp(0.33 * sin(p.p + t), q.angle, settle);
+      const textSize = min(18, max(11, size * 15));
+      const sx = lerp(textSize / 22, (q.width * size) / word.w, settle);
+      const sy = lerp(textSize / 22, (q.size * size) / 22, settle);
+      const tone = Math.round(lerp(5 + 2 * sin(p.p), q.tone, settle));
+      g.globalAlpha =
+        vanish *
+        (1 - smooth((back - 0.5) * 2)) *
+        lerp(0.59 + 0.36 * cos(p.p), q.tone >= 6 ? 1 : 0.63, settle);
+      g.setTransform(
+        cos(a) * sx * dpr,
+        sin(a) * sx * dpr,
+        -sin(a) * sy * dpr,
+        cos(a) * sy * dpr,
+        (w / 2 + x) * dpr,
+        (h / 2 + y - unfold * 88) * dpr,
       );
-      g.font = Math.round(p.size * (1 - 0.36 * back)) + 'px Georgia,serif';
-      g.fillStyle = p.color;
-      g.save();
-      g.translate(x, y);
-      g.rotate(0.07 * sin(time * 0.84 + p.p) + 0.76 * sin(p.p) * exp(-t * 3) + back * (1 - back) * sin(p.p));
-      g.fillText(p.text, 0, 0, w * 0.27);
-      g.restore();
+      g.drawImage(sheets[tone], word.x, word.y, word.w, 44, -word.w / 2, -22, word.w, 44);
     }
-    // Petals roll around their long axes while descending through the word cloud.
-    const fade = (1 - back) * smooth(t * 3);
-    for (const p of petals) {
-      const theta = p.a + t * 0.11 * p.v,
-        dist = (1 - exp(-t * 3)) * (0.22 + 0.54 * p.z);
-      const x = w * dist * cos(theta) + sin(t + p.p) * 14;
-      const y = ((h * dist * sin(theta) + t * 24 * p.v + h * 5.04) % (h * 1.12)) - h * 0.56;
-      g.save();
-      g.translate(x, y);
-      g.rotate(theta + t * p.v);
-      const scale = (0.19 + p.z ** 2 * 1.19) * min(1, w / 640 + 0.35);
-      g.scale(scale, scale * (0.24 + 0.76 * sin(p.p + t * 2)));
-      g.globalAlpha = fade * (0.36 + 0.53 * p.z);
-      const gradient = g.createLinearGradient(-8, -10, 3, 11);
-      gradient.addColorStop(0, '#ffd6e7');
-      gradient.addColorStop(0.45, '#ff69aa');
-      gradient.addColorStop(1, '#a30755');
-      g.fillStyle = gradient;
-      g.fill(petalPath);
-      g.restore();
-    }
-    if (s.opening > 0 && s.opening < 2) {
-      const a = s.opening / 2;
-      for (let i = 0; i < 74; i++) {
-        const b = (i * tau) / 74,
-          r = (0.47 + 0.56 * smooth(a * 2)) * min(w * 0.59, h * 0.39);
-        glint(
-          g,
-          r * sin(b) ** 3,
-          (-r * (13 * cos(b) - 5 * cos(2 * b) - 2 * cos(3 * b) - cos(4 * b))) / 16,
-          2 + 3 * sin(i * 4 + time * 4) ** 2,
-          sin(PI * a),
-        );
-      }
-    }
-    g.restore();
+    g.globalAlpha = 1;
   }
-  return { backdrop, burst, effectsLayer };
+  return { backdrop, burst, draw, fromLetter };
 }

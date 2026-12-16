@@ -1,114 +1,121 @@
-import { buildHeart } from './heart.js';
-import { effects, smooth } from './effects.js';
-import { soundtrack } from './audio.js';
-import { makeLetter } from './letter.js';
+import { buildHeart } from './heart.js?v=3';
+import { effects, smooth, mailScale } from './effects.js?v=3';
+import { soundtrack } from './audio.js?v=3';
+import { prepareLetter } from './letter.js?v=3';
 
 const $ = (id) => document.getElementById(id);
-let canvas = $('heart');
 const stage = $('stage'),
+  canvas = $('heart'),
   mail = $('envelope'),
   letter = $('letter'),
-  cursor = $('cursor');
+  floor = $('floor');
+const sky = $('sky'),
+  light = $('light');
 const sound = soundtrack($('sound'));
-const fx = effects($('sky'), $('light'));
+const heart = buildHeart(canvas);
+const fx = effects(sky, light, heart);
+prepareLetter();
 const { min, max, abs, cos, sin, exp, hypot } = Math;
-const m = { x: 0, y: 0, cx: 0, cy: 0, vx: 0, vy: 0, scale: 1 };
+const m = { x: 0, y: 0, vx: 0, vy: 0 };
 const s = {
   time: 0,
   phase: 0,
-  yaw: -0.12,
-  pitch: 0.045,
+  yaw: -0.15,
+  pitch: 0.035,
   beat: 0,
   atrial: 0,
   eject: 0,
   age: Infinity,
   combo: 0,
-  solid: 1,
   back: 0,
-  open: false,
   opening: 0,
   pointer: m,
 };
-let heart,
-  last = performance.now(),
+let last = performance.now(),
   turn = 0,
   tilt = 0,
   spin = 0,
   roll = 0;
-let waiting = false,
-  returning = false,
+let mode = 'heart',
   elapsed = 0,
   dragged = false,
-  travel = 0;
+  travel = 0,
+  request = 0;
 const fingers = new Map();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 function resize() {
   s.w = innerWidth;
   s.h = innerHeight;
   s.k = min(s.w / 519, s.h / 807);
-  s.dpr = devicePixelRatio || 1;
-  for (const c of [$('sky'), $('light')]) {
+  s.dpr = min(devicePixelRatio || 1, 2);
+  for (const c of [sky, light]) {
     c.width = Math.round(s.w * s.dpr);
     c.height = Math.round(s.h * s.dpr);
   }
   const w = s.k * 540,
     h = s.k * 720;
-  canvas.width = Math.round(w * s.dpr);
-  canvas.height = Math.round(h * s.dpr);
+  canvas.width = Math.round(w * devicePixelRatio);
+  canvas.height = Math.round(h * devicePixelRatio);
   canvas.style.width = Math.round(w) + 'px';
   canvas.style.height = Math.round(h) + 'px';
+  stage.style.setProperty('--mail', mailScale(s.w, s.h));
+  stage.style.setProperty('--k', s.k);
+  fx.backdrop(s);
+  if (mode === 'ready') fx.draw(s, 0);
 }
 resize();
 window.addEventListener('resize', resize);
-const active = () => isFinite(s.age);
-const hit = (x, y) =>
-  ((x - s.w / 2) / (s.k * 216)) ** 2 + ((y - s.h / 2) / (s.k * 337)) ** 2 < 1 ||
-  (abs(x - s.w / 2) < s.k * 160 && abs(y - s.h / 2 + 142 * s.k) < 110 * s.k);
 function reveal() {
-  if (s.open) return;
-  sound.unlock();
-  if (!heart) {
-    waiting = true;
-    return;
-  }
-  sound.chime([392, 587.33, 739.99, 880, 1174.66], 0.058);
-  s.combo = active() ? min(6, s.combo + 1) : 0;
-  s.age = 0;
+  if (mode === 'letter' || mode === 'opening') return;
+  s.combo = mode === 'scatter' ? min(5, s.combo + 1) : 0;
+  s.returningFromLetter = false;
+  s.age = reduced.matches ? 2.6 : 0;
   s.back = 0;
-  returning = false;
-  fx.burst(s, heart.anchors);
-  if (mail.hidden) {
-    mail.hidden = false;
-    mail.classList.remove('open');
-    if (document.activeElement === canvas) mail.focus({ preventScroll: true });
-  }
+  mode = 'scatter';
+  fx.burst(s);
+  canvas.tabIndex = -1;
+}
+function open() {
+  if (mode !== 'ready') return;
+  mode = 'opening';
+  s.opening = reduced.matches ? 1 : 0.001;
+
+  mail.hidden = true;
+  letter.hidden = false;
+  wake();
+  letter.scrollTop = 0;
+  $('return').focus({ preventScroll: true });
 }
 function close() {
-  if (!active() || returning) return;
-  letter.hidden = true;
-  mail.hidden = true;
-  s.open = false;
+  if (mode === 'heart' || mode === 'return') return;
+  letter.hidden = mail.hidden = true;
+
+  const read = mode === 'letter' || mode === 'opening';
   s.opening = 0;
-  returning = true;
+  mode = 'return';
   elapsed = 0;
+  // When leaving the poem the words start at its edges instead of flashing the envelope again.
+  s.returningFromLetter = read;
+  if (read) {
+    s.age = 0;
+    fx.fromLetter(s);
+  }
+  canvas.tabIndex = 0;
   canvas.focus({ preventScroll: true });
+  wake();
 }
-mail.onclick = () => {
-  if (s.open) return;
-  sound.unlock();
-  sound.chime([329.63, 493.88, 659.25, 783.99, 987.77, 1318.51], 0.066);
-  s.open = true;
-  s.opening = 0.001;
-  mail.classList.add('open');
-};
+mail.onclick = open;
 $('return').onclick = close;
-$('save').onclick = () => sound.chime([659.25, 987.77, 1318.51], 0.045);
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') close();
-  if (e.target.closest('a,button')) return;
+  if (e.key === 'Escape') {
+    close();
+    return;
+  }
+  if (e.target.closest('button,a') || mode === 'letter') return;
   if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     if (!e.repeat) {
-      if (active() && !mail.hidden) mail.click();
+      if (mode === 'ready') open();
       else reveal();
     }
   }
@@ -128,7 +135,12 @@ function steer(dx, dy, dt) {
 stage.addEventListener(
   'wheel',
   (e) => {
-    if (e.ctrlKey || active()) return;
+    if (e.ctrlKey || mode === 'letter') return;
+    if (mode === 'ready' && e.deltaY > 12) {
+      open();
+      return;
+    }
+    if (mode !== 'heart') return;
     e.preventDefault();
     const f = e.deltaMode === 1 ? 12 : 1;
     turn += e.deltaX * 0.004 * f;
@@ -137,16 +149,15 @@ stage.addEventListener(
   { passive: false },
 );
 stage.onpointerdown = (e) => {
-  if (e.target.closest('button,a,#letter') || e.button !== 0) return;
-  sound.unlock();
+  if (e.target.closest('#letter') || e.button !== 0 || mode === 'opening') return;
   if (!fingers.size) {
     dragged = false;
     travel = 0;
     spin = roll = 0;
   }
-  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, startY: e.clientY, t: e.timeStamp, mode });
   if (fingers.size > 1) dragged = true;
-  stage.setPointerCapture(e.pointerId);
+  if (!e.target.closest('button')) stage.setPointerCapture(e.pointerId);
   if (e.pointerType === 'touch') {
     m.x = e.clientX;
     m.y = e.clientY;
@@ -154,6 +165,12 @@ stage.onpointerdown = (e) => {
   }
 };
 stage.onpointermove = (e) => {
+  if (mode === 'scatter') {
+    m.vx = min(1500, max(-1500, m.vx + (e.clientX - m.x) * 8));
+    m.vy = min(1500, max(-1500, m.vy + (e.clientY - m.y) * 8));
+  }
+  m.x = e.clientX;
+  m.y = e.clientY;
   const f = fingers.get(e.pointerId);
   if (!f) return;
   const dx = (e.clientX - f.x) / fingers.size,
@@ -164,133 +181,101 @@ stage.onpointermove = (e) => {
   f.t = e.timeStamp;
   travel += hypot(dx, dy);
   if (travel > 6) dragged = true;
-  if (dragged && !active()) steer(dx, dy, dt);
+  if (dragged && mode === 'heart') steer(dx, dy, dt);
 };
 stage.onpointerup = (e) => {
   const f = fingers.get(e.pointerId);
   if (!f) return;
-  if (e.pointerType === 'touch') sound.unlock();
   fingers.delete(e.pointerId);
-  if (!fingers.size && !dragged && (hit(e.clientX, e.clientY) || active())) reveal();
-};
-stage.onpointercancel = stage.onlostpointercapture = (e) => {
-  fingers.delete(e.pointerId);
-};
-function hideCursor() {
-  cursor.hidden = true;
-  document.body.classList.remove('mouse');
-}
-window.addEventListener('blur', () => {
-  hideCursor();
-  fingers.clear();
-});
-document.documentElement.addEventListener('pointerleave', hideCursor);
-window.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch') hideCursor();
-});
-window.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'mouse' && cursor.hidden) {
-    m.cx = m.x = e.clientX;
-    m.cy = m.y = e.clientY;
-    cursor.hidden = false;
-    document.body.classList.add('mouse');
+  if (fingers.size || mode !== f.mode) return;
+  if (mode === 'ready' && f.startY - e.clientY > 32) {
+    open();
+    return;
   }
-  m.vx = min(1600, max(-1600, m.vx + (e.clientX - m.x) * 8));
-  m.vy = min(1600, max(-1600, m.vy + (e.clientY - m.y) * 8));
-  m.x = e.clientX;
-  m.y = e.clientY;
-  m.hot = !!e.target.closest('button,a');
-});
-function follow(dt) {
-  m.vx *= exp(-dt * 8);
-  m.vy *= exp(-dt * 8);
-  if (cursor.hidden) return;
-  const catchup = 1 - exp(-dt * (25 + min(40, hypot(m.cx - m.x, m.cy - m.y) * 0.13)));
-  m.cx += (m.x - m.cx) * catchup;
-  m.cy += (m.y - m.cy) * catchup;
-  const hot = m.hot || (!active() && hit(m.x, m.y));
-  m.scale += ((hot ? 1.18 + s.beat * 0.19 : 0.84) - m.scale) * (1 - exp(-dt * 15));
-  cursor.style.opacity = s.open && !m.hot ? 0.17 : 1;
-  cursor.style.transform =
-    'translate3d(' + (m.cx - 10.5) + 'px,' + (m.cy - 10.5) + 'px,0) scale(' + m.scale + ')';
+  if (dragged || e.target.closest('button')) return;
+  const x = (e.clientX - s.w / 2) / s.k,
+    y = (e.clientY - s.h / 2) / s.k;
+  const hit = (x / 218) ** 2 + (y / 340) ** 2 < 1 || (abs(x) < 164 && abs(y + 142) < 110);
+  if (mode === 'scatter' || (mode === 'heart' && hit)) reveal();
+};
+stage.onpointercancel = stage.onlostpointercapture = (e) => fingers.delete(e.pointerId);
+window.addEventListener('blur', () => fingers.clear());
+function wake() {
+  if (!request && !document.hidden) {
+    last = performance.now();
+    request = requestAnimationFrame(frame);
+  }
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    cancelAnimationFrame(request);
+    request = 0;
+  } else if (mode !== 'letter') wake();
+});
 function frame(now) {
-  const dt = min(0.18, max(0.001, (now - last) / 1000));
+  request = 0;
+  const dt = min(0.1, max(0.001, (now - last) / 1000));
   last = now;
-  if (s.dpr !== devicePixelRatio) resize();
   s.time += dt;
-  if (active()) {
+  if (mode !== 'heart') {
     s.age += dt;
-    if (s.open) {
-      s.opening += dt;
-      if (s.opening > 0.52 && letter.hidden) {
-        letter.hidden = false;
-        $('return').focus({ preventScroll: true });
-      }
-      if (s.opening > 1) mail.hidden = true;
+    if (mode === 'scatter' && s.age > 2.05) {
+      mode = 'ready';
+      mail.hidden = false;
+      if (document.activeElement === canvas) mail.focus({ preventScroll: true });
     }
-    if (returning) {
+    if (mode === 'opening') {
+      s.opening += dt;
+      if (s.opening >= 0.8) {
+        mode = 'letter';
+        light.hidden = true;
+        return;
+      }
+    }
+    if (mode === 'return') {
       elapsed += dt;
-      s.back = smooth(elapsed / 1.85);
+      s.back = reduced.matches ? 1 : smooth(elapsed / 1.38);
       if (s.back >= 1) {
         s.age = Infinity;
         s.combo = 0;
-        returning = false;
+        mode = 'heart';
       }
     }
   }
-  s.solid = active() ? max(1 - smooth(s.age / 0.34), smooth((s.back - 0.53) / 0.47)) : 1;
-  const bpm = 69 + s.combo * 11;
-  s.phase = sound.update(bpm, (s.phase + (dt * bpm) / 60) % 1);
+  const solid =
+    mode === 'heart'
+      ? 1
+      : max(s.returningFromLetter ? 0 : 1 - smooth(s.age / 0.3), smooth((s.back - 0.56) / 0.44));
+  const bpm = 64 + s.combo * 8;
+  s.phase = sound.phase((s.phase + (dt * bpm) / 60) % 1);
   const pulse = (center, width) => exp(-(((s.phase - center) / width) ** 2));
-  s.atrial = pulse(0.105, 0.064);
-  s.beat = pulse(0.315, 0.09) + 0.18 * pulse(0.49, 0.082);
-  s.eject = pulse(0.409, 0.112);
-
-  $('sound').style.setProperty('--beat', 0.78 + 0.52 * s.beat);
+  const motion = reduced.matches ? 0.25 : 1;
+  s.atrial = pulse(0.105, 0.064) * motion;
+  s.beat = (pulse(0.315, 0.09) + 0.14 * pulse(0.49, 0.082)) * motion;
+  s.eject = pulse(0.409, 0.112) * motion;
   if (!fingers.size) {
-    turn += (spin + 0.057) * dt;
+    turn += (spin + (reduced.matches ? 0 : 0.052)) * dt;
     tilt += roll * dt;
     spin *= exp(-dt * 5.8);
     roll *= exp(-dt * 6.4);
     s.pitch *= exp(-dt * 0.17);
   }
-  const followRate = 1 - exp(-dt * 18);
+  const followRate = 1 - exp(-dt * 32);
   s.yaw += turn * followRate;
   s.pitch = clampTilt(s.pitch + tilt * followRate);
   turn *= 1 - followRate;
   tilt *= 1 - followRate;
-  const kick = s.combo * 2 * exp(-s.age * 6);
-  stage.style.transform =
-    kick > 0.08 ? 'translate(' + kick * sin(now * 0.12) + 'px,' + kick * cos(now * 0.097) + 'px)' : 'none';
-  fx.backdrop(s);
-  if (heart && s.solid > 0.001) heart.draw(s);
-  canvas.style.opacity = s.solid;
-  canvas.style.transform = 'scale(' + (1 + (1 - s.solid) * 0.17) + ')';
-  fx.effectsLayer(s, dt, heart?.anchors);
-  follow(dt);
-  requestAnimationFrame(frame);
+  if (solid > 0) {
+    heart.draw(s);
+    const x = (-69 * cos(s.yaw) + 18 * sin(s.yaw)) * s.k;
+    floor.style.transform = 'translateX(' + x + 'px) scale(' + (1 + s.beat * 0.17) + ')';
+  }
+  floor.style.opacity = solid * (0.55 + s.beat * 0.27);
+  canvas.style.opacity = solid;
+  light.hidden = mode === 'heart';
+  if (!light.hidden) fx.draw(s, dt);
+  m.vx *= exp(-dt * 8);
+  m.vy *= exp(-dt * 8);
+  if (mode !== 'ready' || s.age < 2.56) request = requestAnimationFrame(frame);
 }
-canvas.addEventListener('webglcontextrestored', () => {
-  heart = buildHeart(canvas, texture);
-});
-const texture = new Image();
-texture.src = 'assets/myocardium.png';
-requestAnimationFrame(frame);
-texture
-  .decode()
-  .then(() => {
-    heart = buildHeart(canvas, texture);
-  })
-  .catch((error) => {
-    console.warn('Using software rendering', error);
-    // A canvas with a WebGL context cannot also create a 2D context.
-    const replacement = canvas.cloneNode();
-    canvas.replaceWith(replacement);
-    canvas = replacement;
-    heart = buildHeart(canvas, null);
-  })
-  .then(() => {
-    if (waiting) reveal();
-  });
-makeLetter();
+wake();
