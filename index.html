@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Rose · 150 ways to say I love you</title>
+  <link rel="icon" href="data:," />
+  <style>
+    html,
+    body {
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+      user-select: none;
+      overscroll-behavior: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      outline: none;
+    }
+    button {
+      position: fixed;
+      right: calc(14px + env(safe-area-inset-right));
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      width: 48px;
+      height: 48px;
+      color: #ff85b3;
+      background: none;
+      border: 0;
+      opacity: 0.52;
+      transition: opacity 0.3s;
+    }
+    button:hover,
+    button:focus-visible,
+    button[aria-pressed='true'] {
+      opacity: 1;
+    }
+    :focus-visible {
+      outline: 1px solid #ff85b3;
+    }
+    canvas:focus-visible {
+      outline-offset: -3px;
+    }
+    button[aria-pressed='false'] .on,
+    button[aria-pressed='true'] .off {
+      display: none;
+    }
+    @media (any-pointer: fine) {
+      canvas {
+        cursor: none;
+      }
+    }
+  </style>
+  <canvas
+    tabindex="0"
+    role="button"
+    aria-label="A beating heart in 150 languages. Drag or use arrow keys to rotate. Tap or press Enter to reveal a message."
+  ></canvas>
+  <button aria-label="Sound" aria-pressed="false" title="Turn sound on">
+    <svg
+      viewBox="0 0 24 24"
+      width="21"
+      height="21"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M3 9H7L12 5V19L7 15H3Z" />
+      <path class="off" d="M16 10L21 15M21 10L16 15" />
+      <path class="on" d="M16 9Q19 12 16 15M19 6Q25 12 19 18" />
+    </svg>
+  </button>
+  <script>
+    'use strict';
+    const message = new URLSearchParams(location.search).get('msg')?.trim() || 'Forever & Always';
+    const dedication = Array.from(message).slice(0, 180).join('');
+    const translations = `
+Afrikaans|Ek het jou lief
+Albanian|Të dua
+Alutiiq|Qunukamken
+Amharic|አፈቅርሻለሁ
+Arabic|أحبك
+Armenian|Ես քեզ սիրում եմ
+Assamese|মই তোমাক মৰম কৰোঁ
+Azerbaijani|Səni sevirəm
+Bashkir|Мин һине яратам
+Basque|Maite zaitut
+Belarusian|Я цябе кахаю
+Bengali|আমি তোমাকে ভালোবাসি
+Central Bikol|Padaba taka
+Breton|Da garan
+Bulgarian|Обичам те
+Buryat|Би шамдаа дуратайб
+Cantonese|我愛你
+Catalan|T'estimo
+Cebuano|Nahigugma ko nimo
+Chechen|Суна хьо еза
+Cherokee|ᎬᎨᏳᎯ
+Chichewa|Ndimakukonda
+Chickasaw|Chiholloli
+Chuvash|Эпӗ сана юрататӑп
+Cornish|My a'th kar
+Corsican|Ti tengu cara
+Czech|Miluji tě
+Danish|Jeg elsker dig
+Dutch|Ik hou van je
+English|I love you
+Erzya|Мон вечктян
+Esperanto|Mi amas vin
+Estonian|Mina armastan sind
+Ewondo|Ma ding wa
+Faroese|Eg elski teg
+Finnish|Minä rakastan sinua
+French|Je t'aime
+Frisian|Ik hâld fan dy
+Galician|Quérote
+Georgian|მე შენ მიყვარხარ
+German|Ich liebe dich
+Greek|Σε αγαπώ
+Greenlandic|Asavakkit
+Gujarati|હું તમને પ્રેમ કરું છું
+Haitian Creole|Mwen renmen ou
+Hausa|Ina sonki
+Hawaiian|Aloha wau iā ʻoe
+Hebrew|אני אוהב אותך
+Hiligaynon|Palangga ta ka
+Hindi|मैं तुमसे प्यार करता हूँ
+Hmong|Kuv hlub koj
+Hungarian|Szeretlek
+Icelandic|Ég elska þig
+Indonesian|Aku sayang kamu
+Ingrian|Miä suvvaan sinnua
+Inuktitut|ᓇᒡᓕᒋᕙᒋᑦ
+Irish|Tá grá agam duit
+Italian|Ti amo
+Jamaican Creole|Mi love yuh
+Japanese|愛してる
+Javanese|Kula tresna sampeyan
+Jingpho|Nang hpe ngai tsaw ra ai
+Kalmyk|Би чамд дуртав
+Kankanaey|Laylaydek sik-a
+Kannada|ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ
+Kapampangan|Kaluguran daka
+Karelian|Minä armastan sindai
+Kazakh|Мен сені сүйемін
+Khmer|បងស្រឡាញ់អូន
+Korean|사랑해요
+Kyrgyz|Мен сени сүйөм
+Lao|ຂ້ອຍຮັກເຈົ້າ
+Latin|Tē amō
+Latvian|Es mīlu tevi
+Lingala|Nalingí yɔ̌
+Lithuanian|Aš tave myliu
+Louisiana Creole|Mo linm twa
+Luo|Aheri
+Luxembourgish|Ech hunn dech gär
+Macedonian|Те сакам
+Malay|Aku sayang akan engkau
+Malayalam|ഞാൻ നിന്നെ പ്രേമിക്കുന്നു
+Maltese|Inħobbok
+Mandarin|我爱你
+Manx|Ta graih aym ort
+Marathi|माझं तुझ्यावर प्रेम आहे
+Mi'kmaq|Kesalul
+Mohawk|Konoronhkwa
+Mongolian|Би чамд хайртай
+Moore|Mam nonga fo
+Māori|Kei te aroha au i a koe
+Nahuatl|Nimitztlazohtla
+Navajo|Ayóóʼánííníshʼní
+Nepali|म तिमीलाई माया गर्छु
+Nheengatu|Asaisú indé
+Norwegian|Jeg elsker deg
+Occitan|T'aimi
+Odia|ମୁଁ ତୁମକୁ ଭଲପାଏ
+Ojibwe|Gizaagi'in
+Oneida|Kunolúkhwaʼ
+Pangasinan|Inaro taka
+Papiamentu|Mi stima bo
+Pashto|تا سره مينه کوم
+Persian|دوستت دارم
+Polish|Kocham cię
+Portuguese|Amo-te
+Punjabi|ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ
+Quechua|Munayki
+Romani|Kamav tut
+Romanian|Te iubesc
+Russian|Я тебя люблю
+Samoan|ʻOu te alofa iate ʻoe
+Scottish Gaelic|Tha gaol agam ort
+Serbian|Волим те
+Shona|Ndinokuda
+Sinhalese|මම ඔයාට ආදරෙයි
+Slovak|Ľúbim ťa
+Slovene|Ljubim te
+Somali|Waan ku jeclahay
+Sotho|Ke a go rata
+Spanish|Te amo
+Sranan Tongo|Mi lobi yu
+Sundanese|Abdi bogoh ka anjeun
+Swahili|Ninakupenda
+Swazi|Ngiyakutsandza
+Swedish|Jag älskar dig
+Tagalog|Mahal kita
+Tahitian|Ua here vau ia oe
+Tajik|Ман туро дӯст медорам
+Tamil|நான் உன்னைக் காதலிக்கிறேன்
+Tatar|Мин сине яратам
+Telugu|నేను నిన్ను ప్రేమిస్తున్నాను
+Thai|ฉันรักเธอ
+Tok Pisin|Mi lavim yu
+Tumbuka|Nkhukutemwa
+Turkish|Seni seviyorum
+Turkmen|Men seni söýýärin
+Udmurt|Мон тонэ яратӥсько
+Ukrainian|Я тебе кохаю
+Urdu|مُجھے تُم سے پْیار ہَے
+Uzbek|Men seni sevaman
+Vietnamese|Anh yêu em
+Welsh|Rydw i'n dy garu di
+Xhosa|Ndiyakuthanda
+Yakut|Мин эйигин таптыыбын
+Yiddish|איך ליבע דיך
+Yoruba|Mo nífẹ̀ẹ́ rẹ
+Yup'ik|Kenkamken
+Zazaki|Ez to sinena
+Zulu|Ngiyakuthanda`
+      .trim()
+      .split('\n')
+      .map((line) => line.split('|'));
+
+    const canvas = document.querySelector('canvas'),
+      g = canvas.getContext('2d', { alpha: false });
+    const button = document.querySelector('button');
+    const { sin, cos, PI, hypot, exp, min, max, abs, random } = Math,
+      tau = 2 * PI;
+    const clamp = (x) => max(0, min(1, x));
+    const mix = (a, b, t) => a + (b - a) * t;
+    function smooth(x) {
+      x = clamp(x);
+      return x * x * (3 - 2 * x);
+    }
+    let seed = 153;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    }
+    const ramp = [
+      '#7a0944',
+      '#ad1457',
+      '#e91e63',
+      '#ff1e8a',
+      '#ff3385',
+      '#f06292',
+      '#ff85b3',
+      '#ffb3d1',
+      '#ffd6e7',
+      '#fff0f6',
+    ];
+    const fireworks = ['#ff1e8a', '#ff007f', '#ff85b3', '#ffc2d9', '#fff0f5'];
+    let W,
+      H,
+      S,
+      D,
+      time = 0,
+      phase = 0,
+      beat = 0,
+      yaw = -0.1,
+      pitch = 0,
+      combo = 0,
+      age = Infinity;
+    function resize() {
+      W = innerWidth;
+      H = innerHeight;
+      D = devicePixelRatio || 1;
+      S = min(W / 525, H / 806);
+      canvas.width = Math.round(W * D);
+      canvas.height = Math.round(H * D);
+      g.setTransform(D, 0, 0, D, 0, 0);
+      g.imageSmoothingQuality = 'medium';
+    }
+    resize();
+    addEventListener('resize', resize);
+    function surface(w, h) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return c.getContext('2d');
+    }
+    // Cache complete shaped runs. Cutting individual code points would break joined scripts.
+    const font = 'Georgia, "Times New Roman", serif';
+    const ink = surface(2048, 2048);
+    ink.font = 'bold 32px ' + font;
+    ink.textBaseline = 'middle';
+    ink.fillStyle = 'white';
+    let pen = 0,
+      row = 0;
+    const words = translations.map(([lang, text], id) => {
+      const m = ink.measureText(text),
+        w = Math.ceil(m.width) + 6;
+      if (pen + w > 2048) {
+        pen = 0;
+        row += 64;
+      }
+      ink.fillText(text, pen + 3, row + 32 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      const word = { id, text, x: pen, y: row, w };
+      pen += w;
+      return word;
+    });
+    const sheets = ramp.map((color) => {
+      const c = surface(2048, row + 64);
+      c.drawImage(ink.canvas, 0, 0);
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = color;
+      c.fillRect(0, 0, 2048, row + 64);
+      return c.canvas;
+    });
+    ink.canvas.width = 1;
+    const labels = [],
+      sparks = [];
+    const add = (a, b, f = 1) => a.map((x, i) => x + b[i] * f);
+    const unit = (a) => a.map((x) => x / hypot(...a));
+    const cross = ([x, y, z], [a, b, c]) => [y * c - z * b, z * a - x * c, x * b - y * a];
+    let sequence = 0;
+    // Rings are sampled in local coordinates. Each label carries its baseline and outward normal.
+    function ring(part, at, r, step, t, light = 0) {
+      const count = max(1, Math.round((tau * r) / (step * 4.9)));
+      let a = rand() * tau;
+      const list = Array.from({ length: count }, () => {
+        const word = words[(sequence++ * 83 + 28) % words.length];
+        return { word, len: max(2.3, min(9, word.w / 32 + 0.25)) };
+      });
+      const total = list.reduce((n, x) => n + x.len, 0);
+      for (const { word, len } of list) {
+        const arc = (tau * len) / total,
+          u = a + arc / 2;
+        const p = at(u),
+          tangent = unit(add(at(u + 0.01), at(u - 0.01), -1));
+        const normal = unit(add(p, at(u, 0), -1));
+        const width = arc * r * 0.982;
+        const h = min(step * 1.08, (width * 43) / word.w);
+        const groove = part === 0 ? exp(-75 * (1 - cos(u - 0.66 + 1.14 * t))) : 0;
+        labels.push({
+          part,
+          p,
+          tangent,
+          normal,
+          word,
+          width,
+          h,
+          t,
+          light: light + rand() * 2 - 1 - 4 * groove,
+        });
+        a += arc;
+      }
+      for (let k = 0; k < r * 0.59; k++) {
+        const u = rand() * tau,
+          p = at(u, 0.995 + rand() * 0.034);
+        p[1] += step * (rand() - 0.5);
+        sparks.push({ p, part, t, size: 0.3 + rand() ** 3 * 1.05, glint: rand() * tau });
+      }
+    }
+    // Ventricular wall. The tapered long axis leans 18 degrees to the viewer's left.
+    function wall(t, u, f = 1) {
+      const y = 431 * (t - 0.5),
+        r = 185 * Math.sqrt(max(0, 4 * t * (1 - t))) * (1.32 - 0.84 * t);
+      const groove = exp(-95 * (1 - cos(u - 0.66 + 1.14 * t)));
+      const radius = f * r * (1 - 0.075 * groove + 0.038 * sin(3 * u + t * 5) + 0.014 * cos(5 * u - t * 6));
+      const x = radius * sin(u),
+        z = radius * 0.79 * cos(u);
+      const v = y + f * (12 * sin(u * 2 + t * 4) + 5 * sin(3 * u - t * 5)) * sin(PI * t);
+      return [x * 0.951 - v * 0.309 - 8, v * 0.951 + x * 0.309 + 94, z + 20 * t];
+    }
+    for (let i = 0; i < 31; i++) {
+      const v = (i + 0.5) / 31,
+        t = 0.3 * v + 0.7 * (0.5 - 0.5 * cos(v * PI));
+      ring(
+        0,
+        (u, f) => wall(t, u, f),
+        185 * Math.sqrt(4 * t * (1 - t)) * (1.32 - 0.84 * t) * 0.91,
+        10 + 7 * sin(t * PI),
+        t,
+        0.8,
+      );
+    }
+    function atrium(x, y, z, w, h, d, tilt) {
+      for (let i = 0; i < 15; i++) {
+        const t = (i + 0.5) / 15,
+          q = Math.sqrt(4 * t * (1 - t));
+        ring(
+          1,
+          (u, f = 1) => {
+            const a = w * q * sin(u) * f,
+              b = h * (2 * t - 1) + 6 * sin(2 * u) * q * f;
+            return [
+              x + a * cos(tilt) - b * sin(tilt),
+              y + b * cos(tilt) + a * sin(tilt),
+              z + d * q * cos(u) * f,
+            ];
+          },
+          w * q,
+          11,
+          t,
+          -0.2,
+        );
+      }
+    }
+    atrium(-108, -48, 9, 83, 91, 85, 0.32);
+    atrium(119, -54, -14, 73, 78, 87, -0.32);
+
+    // Catmull-Rom centerlines with a transported cross-section frame and variable radius.
+    function spline(nodes, t) {
+      const v = clamp(t) * (nodes.length - 1),
+        i = min(nodes.length - 2, Math.floor(v)),
+        s = v - i;
+      const a = nodes[max(0, i - 1)],
+        b = nodes[i],
+        c = nodes[i + 1],
+        d = nodes[min(i + 2, nodes.length - 1)];
+      return b.map(
+        (x, j) =>
+          x +
+          0.5 *
+            s *
+            (c[j] - a[j] + s * (2 * a[j] - 5 * x + 4 * c[j] - d[j] + s * (3 * (x - c[j]) + d[j] - a[j]))),
+      );
+    }
+    function vessel(nodes, part = 2, step = 8.5, light = 1.6) {
+      let side = [0, 0, 1],
+        last = null;
+      for (let i = 0; i <= 500; i++) {
+        const t = i / 500,
+          [x, y, z, r] = spline(nodes, t),
+          center = [x, y, z];
+        if (last && hypot(...add(center, last, -1)) < step - 0.35 && i !== 500) continue;
+        const axis = unit(add(spline(nodes, t + 0.002), spline(nodes, t - 0.002), -1).slice(0, 3));
+        const across = unit(cross(axis, side));
+        side = unit(cross(across, axis));
+        const normal = side;
+        const section = (u, f = 1) => add(add(center, across, r * f * sin(u)), normal, r * f * cos(u));
+        ring(part, section, r, step, t, light);
+        if (i === 500 && (y < -220 || abs(x) > 160)) {
+          for (let k = 0; k < r * 3; k++) {
+            sparks.push({ p: section((k * tau) / (r * 3)), t, part, size: 1.45, glint: k * 0.15, rim: true });
+          }
+        }
+        last = center;
+      }
+    }
+    // Aortic arch, its three branches and the superior vena cava.
+    vessel(
+      [
+        [-27, -43, 26, 44],
+        [-44, -155, 16, 40],
+        [-12, -217, 4, 38],
+        [43, -233, -16, 37],
+        [94, -206, -43, 36],
+        [106, -130, -68, 31],
+        [72, -24, -92, 28],
+      ],
+      3,
+      9,
+      2.9,
+    );
+    vessel(
+      [
+        [-16, -210, 0, 19],
+        [-29, -260, 4, 17],
+        [-49, -304, 10, 16],
+      ],
+      3,
+      6,
+    );
+    vessel(
+      [
+        [28, -222, -8, 15],
+        [25, -275, -7, 13],
+        [33, -321, -14, 12],
+      ],
+      3,
+      6,
+    );
+    vessel(
+      [
+        [68, -215, -35, 16],
+        [85, -264, -38, 14],
+        [114, -294, -41, 13],
+      ],
+      3,
+      6,
+    );
+    vessel(
+      [
+        [-126, -66, -17, 37],
+        [-126, -172, -25, 32],
+        [-140, -239, -36, 30],
+      ],
+      2,
+      8,
+      2.4,
+    );
+    // Pulmonary trunk in front of the arch and the two branches behind the auricles.
+    vessel(
+      [
+        [9, -24, 103, 38],
+        [30, -108, 93, 36],
+        [77, -144, 70, 31],
+        [123, -156, 24, 27],
+        [184, -176, -23, 23],
+      ],
+      2,
+      8,
+      3.5,
+    );
+    vessel([
+      [54, -140, 58, 28],
+      [19, -151, -40, 27],
+      [-80, -155, -72, 24],
+      [-174, -145, -81, 21],
+    ]);
+    vessel(
+      [
+        [120, -61, -64, 21],
+        [196, -100, -71, 17],
+      ],
+      2,
+      6,
+      0.8,
+    );
+    vessel(
+      [
+        [115, -33, -62, 19],
+        [208, -48, -73, 15],
+      ],
+      2,
+      6,
+      0.8,
+    );
+    vessel(
+      [
+        [-114, -12, -43, 31],
+        [-151, 66, -74, 25],
+      ],
+      2,
+      7,
+      0.8,
+    );
+    // Fine coronary branches follow the ventricular surface.
+    function coronary(t0, t1, start, end, bend, size) {
+      let prev;
+      for (let i = 0; i <= 300; i++) {
+        const v = i / 300,
+          t = mix(t0, t1, v);
+        const u = 0.66 - 1.14 * t + mix(start, end, v) + bend * sin(PI * v) + 0.025 * sin(t * 40);
+        const p = wall(t, u, 1.035);
+        if (prev && hypot(...add(p, prev, -1)) < 1.4) continue;
+        sparks.push({ p, t, part: 0, size: size * (1 - 0.65 * v), glint: v * 5, artery: true });
+        prev = p;
+      }
+    }
+    coronary(0.15, 0.955, 0, 0, 0, 2.1);
+    for (let i = 0; i < 5; i++) {
+      const t = 0.22 + i * 0.116;
+      coronary(t, t + 0.18, 0, -0.68 - i * 0.05, -0.07, 1.1);
+      coronary(t + 0.04, t + 0.23, 0, 0.61 - i * 0.055, 0.12, 1);
+    }
+
+    let cy, sy, cp, sp, atrial, eject;
+    function project([x, y, z]) {
+      const a = x * cy + z * sy,
+        b = z * cy - x * sy;
+      return [a, y * cp - b * sp, b * cp + y * sp];
+    }
+    function deform({ p: [x, y, z], part, t }) {
+      if (part === 0) {
+        const squeeze = beat * (0.054 + 0.035 * t),
+          twist = squeeze * t * 1.8;
+        x = (x + z * twist) * (1 - squeeze);
+        z = (z - x * twist) * (1 - squeeze);
+        y -= beat * t * 18;
+      } else if (part === 1) {
+        x *= 1 - atrial * 0.042;
+        y += atrial * 5;
+        z *= 1 - atrial * 0.065;
+      } else {
+        const pulse = part === 3 ? eject : beat * 0.46;
+        x *= 1 + 0.026 * pulse;
+        y -= pulse * (part === 3 ? 5 : 2);
+        z *= 1 + 0.04 * pulse;
+      }
+      return project([x, y, z]);
+    }
+    const glow = surface(128, 128);
+    const grad = glow.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [at, c] of [
+      [0, '#ff85b3'],
+      [0.1, '#ff3385cc'],
+      [0.36, '#ff007f60'],
+      [0.7, '#e91e6318'],
+      [1, '#ff007f00'],
+    ])
+      grad.addColorStop(at, c);
+    glow.fillStyle = grad;
+    glow.fillRect(0, 0, 128, 128);
+    function bloom(x, y, w, h, a) {
+      g.globalAlpha = clamp(a);
+      g.drawImage(glow.canvas, x - w, y - h, w * 2, h * 2);
+    }
+    const motes = Array.from({ length: 490 }, () => ({
+      a: rand() * tau,
+      r: 175 + rand() ** 1.6 * 350,
+      phase: rand() * tau,
+      size: 0.35 + rand() ** 4 * 1.55,
+    }));
+    function stars() {
+      for (const m of motes) {
+        const q = m.phase + time * 0.55;
+        const x = cos(m.a) * m.r + sin(q) * 9,
+          y = sin(m.a) * m.r * 0.89 + cos(q) * 13;
+        const alpha = (0.5 + 0.35 * sin(q * 2)) * (1 - smooth((m.r - 240) / 300));
+        g.globalAlpha = alpha;
+        g.fillStyle = '#ff85b3';
+        g.fillRect(x, y, m.size, m.size);
+        if (m.size > 1.1) bloom(x, y, 4 * m.size, 4 * m.size, alpha * 0.56);
+      }
+    }
+    const visible = [];
+    function heart(opacity) {
+      if (!opacity && age < 7.25) return;
+      visible.length = 0;
+      for (const l of labels) {
+        const [x, y, z] = deform(l),
+          [nx, ny, nz] = project(l.normal);
+        const [dx, dy] = project(l.tangent),
+          len = hypot(dx, dy);
+        l.x = x;
+        l.y = y;
+        l.z = z;
+        if (nz < -0.16 || len < 0.06) continue;
+        const shine = max(0, nx * sin(time * 0.85) * 0.53 - ny * 0.27 + nz * 0.86) ** 9;
+        const rim = (1 - smooth(nz * 2.2)) * 2;
+        const light = 0.4 + 3.7 * nz - 2.6 * nx + shine * 4.6 + beat * 1.18 + l.light + combo * 0.38 + rim;
+        l.tone = max(0, min(9, Math.floor(light)));
+        l.alpha = 0.51 + 0.49 * smooth((nz + 0.16) * 3);
+        l.cos = abs(dx) / len;
+        l.sin = (dy * (dx < 0 ? -1 : 1)) / len;
+        l.w = l.width * len;
+        visible.push(l);
+      }
+      visible.sort((a, b) => a.z - b.z);
+      if (opacity <= 0) return;
+      g.save();
+      for (const l of visible) {
+        const { word, x, y, w, h } = l;
+        g.setTransform(
+          l.cos * S * D,
+          l.sin * S * D,
+          -l.sin * S * D,
+          l.cos * S * D,
+          (W / 2 + x * S + shakeX) * D,
+          (H / 2 + y * S + shakeY) * D,
+        );
+        g.globalAlpha = opacity * l.alpha * 0.82;
+        g.fillStyle = l.tone > 6 ? '#2b0518' : '#13010a';
+        g.fillRect(-w * 0.52, -h * 0.56, w * 1.04, h * 1.12);
+        g.globalAlpha = opacity * l.alpha;
+        g.drawImage(sheets[l.tone], word.x, word.y, word.w, 64, -w / 2, -h, w, 2 * h);
+      }
+      g.restore();
+      for (const s of sparks) {
+        const [x, y, z] = deform(s);
+        if (z < (s.artery ? 10 : 0) && !s.rim) continue;
+        const twinkle = 0.5 + 0.5 * sin(time * 2 + s.glint);
+        const a = opacity * (s.rim ? 0.8 : s.artery ? 0.96 : (0.2 + 0.7 * twinkle) * clamp(z / 70));
+        g.globalAlpha = a;
+        g.fillStyle = s.rim ? '#ffd6e7' : s.artery ? '#ff85b3' : twinkle > 0.85 ? '#ffd6e7' : '#ff3385';
+        const r = s.size;
+        g.fillRect(x - r / 2, y - r / 2, r, r);
+        if (s.artery || s.rim || (r > 1.12 && twinkle > 0.84)) bloom(x, y, 6 * r, 6 * r, a * 0.22);
+      }
+      g.globalAlpha = 1;
+    }
+
+    // Web Audio is created only in the button gesture.
+    let audio, master;
+    function tone(from, to, level, duration, delay = 0) {
+      if (!master || !master.gain.value || document.hidden) return;
+      const osc = audio.createOscillator(),
+        env = audio.createGain(),
+        t = audio.currentTime + delay;
+      osc.frequency.setValueAtTime(from, t);
+      osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(level, t + 0.016);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      osc.connect(env).connect(master);
+      osc.start(t);
+      osc.stop(t + duration);
+    }
+    button.onclick = async () => {
+      try {
+        if (!audio) {
+          audio = new (window.AudioContext || window.webkitAudioContext)();
+          master = audio.createGain();
+          master.connect(audio.destination);
+        }
+        const on = button.getAttribute('aria-pressed') === 'false';
+        await audio.resume();
+        master.gain.value = on ? 0.65 : 0;
+        button.setAttribute('aria-pressed', String(on));
+        button.title = on ? 'Turn sound off' : 'Turn sound on';
+        if (on) tone(88, 38, 0.54, 0.3);
+      } catch {
+        button.title = 'Audio unavailable';
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (audio && button.getAttribute('aria-pressed') === 'true') {
+        if (document.hidden) audio.suspend();
+        else audio.resume();
+      }
+    });
+
+    const pointer = { x: 0, y: 0, vx: 0, vy: 0, show: false, scale: 1 };
+    let hold = null,
+      ribbon = [],
+      trail = [],
+      distance = 0,
+      lastPoint = null,
+      stroke = 0;
+    function hit(x, y) {
+      return (
+        ((x - W / 2) / (218 * S)) ** 2 + ((y - H / 2) / (330 * S)) ** 2 < 1 ||
+        visible.some((l) => hypot(x - W / 2 - l.x * S, y - H / 2 - l.y * S) < max(18, l.w * S * 0.55))
+      );
+    }
+    function track(e) {
+      const x = e.clientX,
+        y = e.clientY;
+      pointer.show = e.pointerType !== 'touch';
+      pointer.x = x;
+      pointer.y = y;
+      if (!lastPoint) stroke++;
+      if (lastPoint) {
+        const dx = x - lastPoint.x,
+          dy = y - lastPoint.y,
+          d = hypot(dx, dy);
+        pointer.vx += dx;
+        pointer.vy += dy;
+        for (let k = 50 - distance; k <= d; k += 50) {
+          trail.push({
+            x: lastPoint.x + (dx * k) / d,
+            y: lastPoint.y + (dy * k) / d,
+            t: 0,
+            text: words[Math.floor(random() * words.length)].text,
+            color: ramp[3 + Math.floor(random() * 7)],
+          });
+        }
+        distance = (distance + d) % 50;
+      }
+      lastPoint = { x, y };
+      ribbon.push({ x, y, t: 0, stroke });
+    }
+    canvas.onpointerdown = (e) => {
+      if (hold || e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      hold = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw, pitch, drag: false };
+      track(e);
+    };
+    canvas.onpointermove = (e) => {
+      if (hold && hold.id !== e.pointerId) return;
+      track(e);
+      if (!hold) return;
+      const x = e.clientX - hold.x,
+        y = e.clientY - hold.y;
+      if (hypot(x, y) > 6) hold.drag = true;
+      if (hold.drag && !isFinite(age)) {
+        yaw = hold.yaw + x / (185 * S);
+        pitch = max(-1.18, min(1.18, hold.pitch - y / (230 * S)));
+      }
+    };
+    canvas.onpointerup = (e) => {
+      if (hold?.id !== e.pointerId) return;
+      if (!hold.drag && (isFinite(age) || hit(e.clientX, e.clientY))) burst();
+      hold = null;
+      if (e.pointerType === 'touch') lastPoint = null;
+    };
+    canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+      if (hold?.id === e.pointerId) {
+        hold = null;
+        lastPoint = null;
+      }
+    };
+    canvas.onpointerleave = () => {
+      pointer.show = false;
+      lastPoint = null;
+    };
+    canvas.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!e.repeat) burst();
+      }
+      if (e.key === 'ArrowLeft') yaw -= 0.18;
+      if (e.key === 'ArrowRight') yaw += 0.18;
+      if (e.key === 'ArrowUp') pitch = min(1.18, pitch + 0.14);
+      if (e.key === 'ArrowDown') pitch = max(-1.18, pitch - 0.14);
+    };
+    const cursor = new Path2D(
+      'M0 9 C-2 7 -11 1 -10 -5 C-9 -11 -3 -11 0 -6 C3 -11 9 -11 10 -5 C11 1 2 7 0 9Z',
+    );
+    function drawPointer(dt) {
+      for (const p of ribbon) p.t += dt;
+      for (const p of trail) p.t += dt;
+      ribbon = ribbon.filter((p) => p.t < 0.38);
+      trail = trail.filter((p) => p.t < 1.5);
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.lineCap = 'round';
+      g.strokeStyle = '#ff3385';
+      for (let i = 1; i < ribbon.length; i++) {
+        const p = ribbon[i - 1],
+          q = ribbon[i],
+          a = 1 - p.t / 0.38;
+        if (p.stroke !== q.stroke) continue;
+        g.beginPath();
+        g.moveTo(p.x, p.y);
+        g.lineTo(q.x, q.y);
+        for (const w of [40, 32, 24, 18, 12, 8, 5, 2]) {
+          g.lineWidth = w * a;
+          g.globalAlpha = (a * a * 0.29) / Math.sqrt(w);
+          g.stroke();
+        }
+      }
+      g.textAlign = 'center';
+      g.font = 'italic 16px ' + font;
+      for (const p of trail) {
+        g.fillStyle = p.color;
+        g.globalAlpha = (1 - p.t / 1.5) ** 1.5;
+        g.fillText(p.text, p.x, p.y - 10 - p.t * 42);
+      }
+      if (pointer.show) {
+        const hot = isFinite(age) || hit(pointer.x, pointer.y);
+        pointer.scale = mix(pointer.scale, hot ? 1.1 + 0.27 * beat : 0.8, 1 - exp(-17 * dt));
+        g.translate(pointer.x, pointer.y);
+        g.scale(pointer.scale, pointer.scale);
+        bloom(0, 0, 26, 26, 0.8);
+        g.globalAlpha = 1;
+        g.fillStyle = '#ff3385';
+        g.fill(cursor);
+        g.strokeStyle = '#ffc2d9';
+        g.lineWidth = 1;
+        g.stroke(cursor);
+      }
+      g.restore();
+    }
+
+    // One independently advected phrase per language. Choose a front-facing copy where possible.
+    let field = [],
+      embers = [],
+      shakeX = 0,
+      shakeY = 0;
+    function burst() {
+      const again = isFinite(age);
+      combo = again ? min(6, combo + 1) : 0;
+      age = 0;
+      const sources = [];
+      for (const l of labels) if (!sources[l.word.id] || l.z > sources[l.word.id].z) sources[l.word.id] = l;
+      const strength = 1 + combo * 0.13;
+      field = words.map((word, i) => {
+        const l = sources[i],
+          old = field[i];
+        const x = old?.screenX ?? l.x * S,
+          y = old?.screenY ?? l.y * S;
+        const angle = Math.atan2(y, x) + (random() - 0.5) * 0.85;
+        const speed = (0.43 + random() * 0.74) * strength;
+        return {
+          word,
+          l,
+          x,
+          y,
+          screenX: x,
+          screenY: y,
+          vx: cos(angle) * speed * W * 0.33,
+          vy: sin(angle) * speed * H * 0.32,
+          color: fireworks[min(4, Math.floor(random() * 5 + combo * 0.36))],
+          phase: random() * tau,
+          size: min(22, max(11, min(W, H) * 0.021)) * (0.76 + random() * 0.52),
+        };
+      });
+      // Stratify resting positions, preserving angular order so the burst travels outward.
+      const columns = max(3, Math.round(Math.sqrt(((field.length * W) / H) * 0.31)));
+      const rows = Math.ceil(field.length / columns);
+      const angleOf = (p) => Math.atan2(p.vy / H, p.vx / W);
+      const targets = Array.from({ length: rows * columns }, (_, i) => {
+        const tx = (((i % columns) + 0.5 + 0.46 * (random() - 0.5)) / columns - 0.5) * 0.94;
+        const ty = ((Math.floor(i / columns) + 0.5 + 0.43 * (random() - 0.5)) / rows - 0.5) * 0.97;
+        return { tx, ty, a: Math.atan2(ty, tx) };
+      }).sort((a, b) => a.a - b.a);
+      [...field]
+        .sort((a, b) => angleOf(a) - angleOf(b))
+        .forEach((p, i) => {
+          const { tx, ty } = targets[Math.floor((i * targets.length) / field.length)];
+          const margin = min(0.14, (p.size * p.word.w) / (64 * W)) + 0.02;
+          p.tx = max(margin - 0.5, min(0.5 - margin, tx));
+          p.ty = ty;
+          p.vx += (p.tx * W - p.x) * 2.9 * strength;
+          p.vy += (p.ty * H - p.y) * 2.9 * strength;
+        });
+      embers = Array.from({ length: 510 }, () => {
+        const a = random() * tau,
+          r = (0.1 + random() ** 2) * hypot(W, H) * strength;
+        return { x: cos(a) * r, y: sin(a) * r, t: random() * 1.9 + 1, s: random() * 2 + 0.4 };
+      });
+      [261.63, 329.63, 392, 493.88, 587.33, 783.99].forEach((f, i) =>
+        tone(f, f * 1.002, 0.075 / (1 + i * 0.22), 2.8, i * 0.043),
+      );
+      canvas.setAttribute('aria-label', dedication + '. Tap again to scatter the words.');
+    }
+    function drift(dt, back) {
+      const radius = min(185, W * 0.32),
+        push = min(1, hypot(pointer.vx, pointer.vy) / 28);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      // Soft short-range pressure between typographic rows.
+      for (let i = 0; i < field.length; i++) {
+        const p = field[i];
+        for (let j = 0; j < i; j++) {
+          const q = field[j],
+            dy = p.y - q.y,
+            gap = (p.size + q.size) * 0.63;
+          if (abs(dy) >= gap || abs(p.x - q.x) > (p.size * p.word.w + q.size * q.word.w) / 64 + 5) continue;
+          const pressure = (gap - abs(dy)) * (dy >= 0 ? 1 : -1) * dt * 13;
+          p.vy += pressure;
+          q.vy -= pressure;
+        }
+      }
+      for (const p of field) {
+        const dx = p.x + W / 2 - pointer.x,
+          dy = p.y + H / 2 - pointer.y;
+        const wake = exp(-(dx * dx + dy * dy) / (radius * radius)) * push;
+        const a = p.phase + time;
+        p.vx += dt * (24 * sin(a * 0.83) + wake * (pointer.vx * 14 - dy * 6 + dx * 3));
+        p.vy += dt * (21 * cos(a * 1.17) + wake * (pointer.vy * 14 + dx * 6 + dy * 3));
+        const spring = age < 1.5 ? 8 : 1.5;
+        p.vx += dt * (W * p.tx - p.x) * spring;
+        p.vy += dt * (H * p.ty - p.y) * spring;
+        const drag = exp(-dt * (age < 1.5 ? 4.8 : 1.6));
+        p.vx *= drag;
+        p.vy *= drag;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        // Gradual boundary currents keep the cloud within the viewport.
+        for (const [key, v, limit] of [
+          ['x', 'vx', W * 0.5 - min(W * 0.14, (p.size * p.word.w) / 64) - 6],
+          ['y', 'vy', H * 0.48],
+        ]) {
+          const excess = abs(p[key]) - limit;
+          if (excess > 0) {
+            p[v] -= Math.sign(p[key]) * excess * dt * 25;
+            p[v] *= exp(-dt * 7);
+          }
+        }
+        const turn = back * (1 - back) * 3.2;
+        const x = (p.screenX = mix(p.x * cos(turn) - p.y * sin(turn), p.l.x * S, back));
+        const y = (p.screenY = mix(p.y * cos(turn) + p.x * sin(turn), p.l.y * S, back));
+        const clear = smooth(
+          (hypot(x / min(322, W * 0.45), y / min(85 + max(0, dedication.length - 20) * 2, H * 0.32)) - 0.65) *
+            1.65,
+        );
+        const alpha =
+          (1 - smooth((back - 0.65) / 0.35)) * (0.35 + 0.65 * (p.size / 22)) * (0.025 + 0.975 * clear);
+        g.globalAlpha = clamp(alpha);
+        g.fillStyle = p.color;
+        g.font = max(1, Math.round(mix(p.size, p.l.h * S, back))) + 'px ' + font;
+        g.fillText(p.word.text, x, y, W * 0.28);
+      }
+      for (const p of embers) {
+        const a = 1 - age / p.t;
+        if (a <= 0) continue;
+        const d = 1 - exp(-age * 2.1),
+          x = d * p.x,
+          y = d * p.y - age * 14;
+        bloom(x, y, p.s * 5, p.s * 5, a * 0.8);
+        g.globalAlpha = a;
+        g.fillStyle = '#fff0f5';
+        g.fillRect(x, y, p.s, p.s);
+      }
+      if (age < 0.84) {
+        const t = age / 0.84,
+          r = hypot(W, H) * (0.04 + 0.55 * (1 - (1 - t) ** 2));
+        g.globalAlpha = (1 - t) ** 3;
+        g.strokeStyle = '#ff85b3';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(0, 0, r, 0, tau);
+        g.stroke();
+        const flash = g.createRadialGradient(0, 0, 0, 0, 0, hypot(W, H) / 2);
+        flash.addColorStop(0, '#ff1e8a00');
+        flash.addColorStop(1, '#ff3385bb');
+        g.fillStyle = flash;
+        g.fillRect(-W, -H, 2 * W, 2 * H);
+      }
+      const reveal = smooth((age - 0.14) / 0.7) * (1 - smooth(back * 1.7));
+      bloom(0, 0, min(420, W * 0.52), 142, 0.35 * reveal);
+      g.globalAlpha = reveal;
+      g.shadowColor = '#ff3385';
+      g.shadowBlur = 18 * D;
+      g.fillStyle = '#fff0f6';
+      g.font = 'italic ' + min(62, W * 0.091, H * 0.105) + 'px ' + font;
+      const lines = [];
+      let line = '';
+      for (const letter of dedication) {
+        if (line && g.measureText(line + letter).width > W * 0.84) {
+          const space = line.lastIndexOf(' ');
+          lines.push(space > 0 ? line.slice(0, space) : line);
+          line = space > 0 ? line.slice(space + 1) : '';
+        }
+        line += letter;
+      }
+      lines.push(line);
+      const lineHeight = min(72, W * 0.112, (H * 0.47) / lines.length);
+      if (lines.length > 1) g.font = 'italic ' + lineHeight * 0.87 + 'px ' + font;
+      lines.forEach((text, i) => g.fillText(text, 0, (i - (lines.length - 1) / 2) * lineHeight, W * 0.86));
+      g.shadowBlur = 0;
+      g.globalAlpha = 1;
+    }
+
+    const blur = surface(200, 200);
+    const label = canvas.getAttribute('aria-label');
+    let last = performance.now();
+    function frame(now) {
+      if (D !== devicePixelRatio) resize();
+      const dt = min(0.07, max(0, (now - last) / 1000));
+      last = now;
+      time += dt;
+      if (isFinite(age)) {
+        age += dt;
+        if (age > 9.35) {
+          age = Infinity;
+          combo = 0;
+          field = [];
+          embers = [];
+          canvas.setAttribute('aria-label', label);
+        }
+      }
+      const back = smooth((age - 7.25) / 2.1);
+      const solid = max(1 - smooth(age / 0.23), smooth((back - 0.58) / 0.42));
+      const old = phase;
+      phase = (phase + (dt * (69 + combo * 12)) / 60) % 1;
+      const pulse = (at, w) => exp(-(((phase - at) / w) ** 2));
+      atrial = pulse(0.105, 0.058);
+      beat = pulse(0.32, 0.088) + 0.24 * pulse(0.47, 0.073);
+      eject = pulse(0.405, 0.095);
+      if (old < 0.25 && phase >= 0.25) tone(94, 37, 0.64, 0.33);
+      if (old < 0.5 && phase >= 0.5) tone(106, 49, 0.43, 0.24);
+      if (!hold) yaw += dt * 0.064;
+      cy = cos(yaw);
+      sy = sin(yaw);
+      cp = cos(pitch);
+      sp = sin(pitch);
+      const shake = combo * 2 * exp(-age * 5);
+      shakeX = sin(time * 127) * shake;
+      shakeY = cos(time * 86) * shake;
+      g.globalAlpha = 1;
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, W, H);
+      g.save();
+      g.translate(W / 2 + shakeX, H / 2 + shakeY);
+      g.save();
+      g.scale(S, S);
+      const halo = g.createRadialGradient(0, 0, 0, 0, 0, 446);
+      halo.addColorStop(0, '#2b0518');
+      halo.addColorStop(1, '#2b051800');
+      g.fillStyle = halo;
+      g.fillRect(-446, -446, 892, 892);
+      stars();
+      const floorX = -70 * cy + 20 * sy;
+      bloom(floorX, 345, 195 + 42 * beat, 29 + 7 * beat, (0.43 + 0.23 * beat) * solid);
+      bloom(floorX, 345, 106 + 28 * beat, 7 + 3 * beat, (0.56 + 0.3 * beat) * solid);
+      g.globalAlpha = 1;
+      heart(solid);
+      g.restore();
+      if (solid > 0) {
+        // Diffuse the brightest strokes at a fraction of display resolution.
+        const r = 456 * S;
+        blur.clearRect(0, 0, 200, 200);
+        blur.drawImage(canvas, (W / 2 - r) * D, (H / 2 - r) * D, r * 2 * D, r * 2 * D, 0, 0, 200, 200);
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = 0.38 + beat * 0.18;
+        g.drawImage(blur.canvas, -r, -r, 2 * r, 2 * r);
+        g.restore();
+      }
+      if (isFinite(age)) drift(dt, back);
+      g.restore();
+      drawPointer(dt);
+      pointer.vx *= exp(-dt * 10);
+      pointer.vy *= exp(-dt * 10);
+      requestAnimationFrame(frame);
+    }
+    frame(last);
+  </script>
+</html>
