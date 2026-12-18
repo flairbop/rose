@@ -1,4 +1,5 @@
-import { project } from './heart.js?v=3';
+import { bloom } from './bloom.js?v=4';
+import { project } from './heart.js?v=4';
 const { sin, cos, min, max, abs, exp, hypot, PI } = Math;
 const tau = 2 * PI;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -11,7 +12,7 @@ export function smooth(t) {
 // baselines around the folds, interior and a tiny heart-shaped stamp.
 function letterform() {
   const slots = [];
-  function line(x, y, x2, y2, count, size, tone) {
+  function line(x, y, x2, y2, count, size, tone, flap = false) {
     const dx = (x2 - x) / count,
       dy = (y2 - y) / count;
     for (let i = 0; i < count; i++) {
@@ -22,6 +23,7 @@ function letterform() {
         width: hypot(dx, dy) * 0.94,
         size,
         tone,
+        flap,
       });
     }
   }
@@ -31,8 +33,8 @@ function letterform() {
     line(-w, d * h, w, d * h, 9, 11, 7);
     line(d * w, -h, d * w, h, 5, 11, 6);
   }
-  line(-w + 5, -h + 6, -41, -5, 6, 11, 8);
-  line(41, -5, w - 5, -h + 6, 6, 11, 8);
+  line(-w + 5, -h + 6, -41, -5, 6, 11, 8, true);
+  line(41, -5, w - 5, -h + 6, 6, 11, 8, true);
   line(-w + 6, h - 6, -47, -1, 5, 10, 6);
   line(47, -1, w - 6, h - 6, 5, 10, 6);
   // Leave air between each fold and its lining.
@@ -44,11 +46,11 @@ function letterform() {
       outer = min(190, crease + gap);
     const middle = abs(y - 21) < 48 ? 49 : 0;
     for (const d of [-1, 1]) {
-      function strip(a, b, n, tone) {
+      function strip(a, b, n, tone, flap = false) {
         if (b - a < 22) return;
-        line(d === 1 ? a : -b, y, d === 1 ? b : -a, y, n, 11, tone);
+        line(d === 1 ? a : -b, y, d === 1 ? b : -a, y, n, 11, tone, flap);
       }
-      strip(middle, center, Math.ceil((center - middle) / 68), y < 0 ? 4 : 3);
+      strip(middle, center, Math.ceil((center - middle) / 68), y < 0 ? 4 : 3, y < 0);
       strip(outer, 190, Math.ceil((190 - outer) / 68), 2);
     }
   }
@@ -60,7 +62,7 @@ function letterform() {
         seal.push({ x: (d * (width + 4)) / 2, y, width: width - 4, size: 8, tone: 8, angle: 0 });
     } else seal.push({ x: 0, y, width: width * 2, size: 8.8, tone: 8, angle: 0 });
   }
-  return [...seal, ...slots];
+  return [...seal.map((q) => ({ ...q, seal: true })), ...slots];
 }
 export const mailScale = (w, h) => min(w / 515, h / 578, 1.18);
 
@@ -68,6 +70,7 @@ export function effects(sky, light, heart) {
   const bg = sky.getContext('2d'),
     g = light.getContext('2d');
   const slots = letterform();
+  const petals = bloom(g);
   const { words, sheets, anchors } = heart;
   let field = [],
     sparks = [],
@@ -166,7 +169,12 @@ export function effects(sky, light, heart) {
         carry -= 1 / 90;
       }
     }
-    const unfold = smooth(opening / 0.78);
+    const size = mailScale(w, h);
+    if (!opening && t < 3.12 && !s.returningFromLetter) petals.burst(s);
+    if (opening) petals.release(s, size);
+    if (opening > 2.29) return;
+    const hinge = PI * 0.96 * smooth((opening - 0.21) / 0.78);
+    const seal = smooth(opening / 0.56);
     if (t < 2.55 && !s.returningFromLetter) {
       g.save();
       g.globalCompositeOperation = 'lighter';
@@ -175,7 +183,7 @@ export function effects(sky, light, heart) {
         if (a >= 1) continue;
         const r = 1 - exp(-t * 3.5),
           tail = 0.17 * exp(-t * 5);
-        g.globalAlpha = (1 - a) ** 1.5 * (1 - unfold);
+        g.globalAlpha = (1 - a) ** 1.5 * (1 - back);
         g.strokeStyle = p.s > 1.6 ? '#ffcee7' : '#ff388b';
         g.lineWidth = p.s;
         g.beginPath();
@@ -195,26 +203,58 @@ export function effects(sky, light, heart) {
       }
       g.restore();
     }
-    const size = mailScale(w, h),
-      float = 0;
+
     const twist = back * (1 - back) * 3.7;
-    const vanish = (1 - unfold) * (s.returningFromLetter ? smooth(t / 0.38) : 1);
+    const vanish = s.returningFromLetter ? smooth(t / 0.38) : 1;
     g.imageSmoothingQuality = 'medium';
     for (const p of field) {
       const { target: q, word } = p;
-      const settle = s.returningFromLetter ? 0 : smooth((t - 0.46 - p.delay) / 1.3);
+      const settle = s.returningFromLetter ? 0 : smooth((t - 0.65 - p.delay) / 1.46);
       const turn = sin(p.p) * 0.74 * settle * (1 - settle) * 4;
       const mx = lerp(p.x * cos(turn) - p.y * sin(turn), q.x * size, settle);
-      const my = lerp(p.y * cos(turn) + p.x * sin(turn), (q.y - 26) * size + float, settle);
+      const my = lerp(p.y * cos(turn) + p.x * sin(turn), (q.y - 26) * size, settle);
       const [ox, oy] = project(p.origin, s);
-      const x = (p.sx = lerp(mx * cos(twist) - my * sin(twist), ox * s.k, back));
-      const y = (p.sy = lerp(my * cos(twist) + mx * sin(twist), oy * s.k, back));
-      const a = lerp(0.33 * sin(p.p + t), q.angle, settle);
+      let x = (p.sx = lerp(mx * cos(twist) - my * sin(twist), ox * s.k, back));
+      let y = (p.sy = lerp(my * cos(twist) + mx * sin(twist), oy * s.k, back));
+      let a = lerp(0.33 * sin(p.p + t), q.angle, settle);
       const textSize = min(18, max(11, size * 15));
-      const sx = lerp(textSize / 22, (q.width * size) / word.w, settle);
-      const sy = lerp(textSize / 22, (q.size * size) / 22, settle);
-      const tone = Math.round(lerp(5 + 2 * sin(p.p), q.tone, settle));
+      let sx = lerp(textSize / 22, (q.width * size) / word.w, settle);
+      let sy = lerp(textSize / 22, (q.size * size) / 22, settle);
+      let fade = 1,
+        highlight = 0;
+      if (opening) {
+        // The seal lifts first. Project the upper fold around its hinge
+        // before separating the phrases along two outward arcs.
+        if (q.seal) {
+          const scale = 1 + seal * 0.85;
+          x *= scale;
+          y = (y + 6 * size) * scale - (6 + 126 * seal) * size;
+          sx *= scale;
+          sy *= scale;
+          fade = 1 - smooth((opening - 0.28) / 0.28);
+        } else {
+          if (q.flap) {
+            const z = (q.y + 126) * sin(hinge);
+            const perspective = 540 / (540 - z);
+            x *= perspective;
+            y = (-152 + (q.y + 126) * cos(hinge) * perspective) * size;
+            a = Math.atan2(sin(q.angle) * cos(hinge), cos(q.angle));
+            sx *= perspective;
+            sy *= perspective * max(0.08, abs(cos(hinge)));
+            highlight = sin(hinge) * 5;
+          }
+          const u = smooth((opening - 0.69 - p.delay - (q.y + 126) * 0.00068) / 1.08);
+          const side = Math.sign(q.x) || Math.sign(sin(p.p));
+          x += side * u * min(w * 0.51, 570) * (1 + 0.15 * sin(p.p));
+          y += h * (u * u * 0.61 - u * (0.76 + 0.32 * cos(p.p)));
+          a += side * u * (1.2 + sin(p.p));
+          fade = 1 - smooth(u * 1.22);
+          highlight += 6 * u;
+        }
+      }
+      const tone = min(8, Math.round(lerp(5 + 2 * sin(p.p), q.tone, settle) + highlight));
       g.globalAlpha =
+        fade *
         vanish *
         (1 - smooth((back - 0.5) * 2)) *
         lerp(0.59 + 0.36 * cos(p.p), q.tone >= 6 ? 1 : 0.63, settle);
@@ -224,7 +264,7 @@ export function effects(sky, light, heart) {
         -sin(a) * sy * dpr,
         cos(a) * sy * dpr,
         (w / 2 + x) * dpr,
-        (h / 2 + y - unfold * 88) * dpr,
+        (h / 2 + y) * dpr,
       );
       g.drawImage(sheets[tone], word.x, word.y, word.w, 44, -word.w / 2, -22, word.w, 44);
     }

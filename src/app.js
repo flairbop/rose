@@ -1,7 +1,10 @@
-import { buildHeart } from './heart.js?v=3';
-import { effects, smooth, mailScale } from './effects.js?v=3';
-import { soundtrack } from './audio.js?v=3';
-import { prepareLetter } from './letter.js?v=3';
+import { constellation } from './stars.js?v=4';
+import { gateway } from './gateway.js?v=4';
+import { paintSilk } from './silk.js?v=4';
+import { buildHeart } from './heart.js?v=4';
+import { effects, smooth, mailScale } from './effects.js?v=4';
+import { soundtrack } from './audio.js?v=4';
+import { prepareLetter } from './letter.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'),
@@ -11,6 +14,9 @@ const stage = $('stage'),
   floor = $('floor');
 const sky = $('sky'),
   light = $('light');
+const intro = $('intro'),
+  home = $('home'),
+  hint = $('hint');
 const sound = soundtrack($('sound'));
 const heart = buildHeart(canvas);
 const fx = effects(sky, light, heart);
@@ -29,6 +35,7 @@ const s = {
   combo: 0,
   back: 0,
   opening: 0,
+  unlock: 0,
   pointer: m,
 };
 let last = performance.now(),
@@ -36,13 +43,22 @@ let last = performance.now(),
   tilt = 0,
   spin = 0,
   roll = 0;
-let mode = 'heart',
+let mode = 'game',
   elapsed = 0,
   dragged = false,
   travel = 0,
   request = 0;
 const fingers = new Map();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const doors = gateway();
+const clue = $('clue');
+const initialClue = clue.textContent;
+const resetGame = constellation(reduced, (keyboard) => {
+  mode = 'intro';
+  clue.textContent = 'I found 150 ways to say three little words.';
+  $('jewel').hidden = $('unlock').hidden = false;
+  if (keyboard) $('unlock').focus({ preventScroll: true });
+});
 function resize() {
   s.w = innerWidth;
   s.h = innerHeight;
@@ -61,15 +77,52 @@ function resize() {
   stage.style.setProperty('--mail', mailScale(s.w, s.h));
   stage.style.setProperty('--k', s.k);
   fx.backdrop(s);
+  if (!intro.hidden) paintSilk($('silk'));
   if (mode === 'ready') fx.draw(s, 0);
 }
 resize();
 window.addEventListener('resize', resize);
+function unlock() {
+  if (mode !== 'intro') return;
+  mode = 'unlocking';
+  doors.begin();
+  elapsed = 0;
+  intro.classList.add('depart');
+  intro.inert = true;
+  canvas.hidden = floor.hidden = false;
+  canvas.style.opacity = floor.style.opacity = 0;
+  wake();
+}
+function restart(play = false) {
+  doors.end();
+  cancelAnimationFrame(request);
+  request = 0;
+  fingers.clear();
+  mode = play ? 'game' : 'intro';
+  turn = tilt = spin = roll = s.unlock = s.back = s.opening = s.combo = 0;
+  s.age = Infinity;
+  s.yaw = -0.15;
+  s.pitch = 0.035;
+  canvas.hidden = floor.hidden = mail.hidden = letter.hidden = light.hidden = hint.hidden = true;
+  canvas.tabIndex = -1;
+  intro.hidden = intro.inert = false;
+  intro.classList.remove('depart');
+  home.disabled = true;
+  paintSilk($('silk'));
+  if (play) {
+    resetGame();
+    $('jewel').hidden = $('unlock').hidden = true;
+    clue.textContent = initialClue;
+  } else $('unlock').focus({ preventScroll: true });
+}
+$('unlock').onclick = $('jewel').onclick = unlock;
+home.onclick = () => restart(true);
 function reveal() {
-  if (mode === 'letter' || mode === 'opening') return;
+  if (mode !== 'heart' && mode !== 'scatter') return;
+  hint.hidden = true;
   s.combo = mode === 'scatter' ? min(5, s.combo + 1) : 0;
   s.returningFromLetter = false;
-  s.age = reduced.matches ? 2.6 : 0;
+  s.age = reduced.matches ? 4 : 0;
   s.back = 0;
   mode = 'scatter';
   fx.burst(s);
@@ -78,7 +131,7 @@ function reveal() {
 function open() {
   if (mode !== 'ready') return;
   mode = 'opening';
-  s.opening = reduced.matches ? 1 : 0.001;
+  s.opening = reduced.matches ? 7 : 0.001;
 
   mail.hidden = true;
   letter.hidden = false;
@@ -87,7 +140,8 @@ function open() {
   $('return').focus({ preventScroll: true });
 }
 function close() {
-  if (mode === 'heart' || mode === 'return') return;
+  if (mode === 'game' || mode === 'intro' || mode === 'return') return;
+  if (mode === 'heart' || mode === 'unlocking') return restart();
   letter.hidden = mail.hidden = true;
 
   const read = mode === 'letter' || mode === 'opening';
@@ -100,10 +154,15 @@ function close() {
     s.age = 0;
     fx.fromLetter(s);
   }
+  canvas.removeAttribute('aria-hidden');
   canvas.tabIndex = 0;
   canvas.focus({ preventScroll: true });
   wake();
 }
+// A synthesized activation from assistive technology has no pointer event.
+canvas.onclick = (event) => {
+  if (!event.detail && mode === 'heart') reveal();
+};
 mail.onclick = open;
 $('return').onclick = close;
 window.addEventListener('keydown', (e) => {
@@ -115,10 +174,12 @@ window.addEventListener('keydown', (e) => {
   if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     if (!e.repeat) {
-      if (mode === 'ready') open();
+      if (mode === 'intro') unlock();
+      else if (mode === 'ready') open();
       else reveal();
     }
   }
+  if (mode !== 'heart') return;
   if (e.key === 'ArrowLeft') turn -= 0.28;
   if (e.key === 'ArrowRight') turn += 0.28;
   if (e.key === 'ArrowUp') tilt += 0.18;
@@ -149,7 +210,15 @@ stage.addEventListener(
   { passive: false },
 );
 stage.onpointerdown = (e) => {
-  if (e.target.closest('#letter') || e.button !== 0 || mode === 'opening') return;
+  if (
+    mode === 'game' ||
+    mode === 'intro' ||
+    mode === 'unlocking' ||
+    e.target.closest('#letter') ||
+    e.button !== 0 ||
+    mode === 'opening'
+  )
+    return;
   if (!fingers.size) {
     dragged = false;
     travel = 0;
@@ -210,23 +279,41 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     cancelAnimationFrame(request);
     request = 0;
-  } else if (mode !== 'letter') wake();
+  } else if (!['letter', 'intro', 'game'].includes(mode)) wake();
 });
 function frame(now) {
   request = 0;
-  const dt = min(0.1, max(0.001, (now - last) / 1000));
+  // Keep the reveal aligned with the CSS verses through missed frames.
+  // Limit physics separately so a late frame cannot fling the words.
+  const delta = max(0.001, (now - last) / 1000);
+  const dt = min(0.1, delta);
   last = now;
   s.time += dt;
-  if (mode !== 'heart') {
+  if (mode === 'unlocking') {
+    elapsed += delta;
+    if (!reduced.matches) doors.draw(elapsed, s);
+    s.unlock = reduced.matches ? 1 : smooth((elapsed - 2.55) / 2.39);
+    if (s.unlock === 1) {
+      intro.hidden = true;
+      doors.end();
+      mode = 'heart';
+      home.disabled = false;
+      hint.hidden = false;
+      canvas.removeAttribute('aria-hidden');
+      canvas.tabIndex = 0;
+      canvas.focus({ preventScroll: true });
+    }
+  } else if (mode !== 'heart') {
     s.age += dt;
-    if (mode === 'scatter' && s.age > 2.05) {
+    if (mode === 'scatter' && s.age > 2.45) {
       mode = 'ready';
       mail.hidden = false;
       if (document.activeElement === canvas) mail.focus({ preventScroll: true });
+      canvas.setAttribute('aria-hidden', 'true');
     }
     if (mode === 'opening') {
-      s.opening += dt;
-      if (s.opening >= 0.8) {
+      s.opening += delta;
+      if (s.opening >= 6.34) {
         mode = 'letter';
         light.hidden = true;
         return;
@@ -238,14 +325,17 @@ function frame(now) {
       if (s.back >= 1) {
         s.age = Infinity;
         s.combo = 0;
+        hint.hidden = false;
         mode = 'heart';
       }
     }
   }
   const solid =
-    mode === 'heart'
-      ? 1
-      : max(s.returningFromLetter ? 0 : 1 - smooth(s.age / 0.3), smooth((s.back - 0.56) / 0.44));
+    mode === 'unlocking'
+      ? smooth(s.unlock * 4)
+      : mode === 'heart'
+        ? 1
+        : max(s.returningFromLetter ? 0 : 1 - smooth(s.age / 0.3), smooth((s.back - 0.56) / 0.44));
   const bpm = 64 + s.combo * 8;
   s.phase = sound.phase((s.phase + (dt * bpm) / 60) % 1);
   const pulse = (center, width) => exp(-(((s.phase - center) / width) ** 2));
@@ -270,12 +360,11 @@ function frame(now) {
     const x = (-69 * cos(s.yaw) + 18 * sin(s.yaw)) * s.k;
     floor.style.transform = 'translateX(' + x + 'px) scale(' + (1 + s.beat * 0.17) + ')';
   }
-  floor.style.opacity = solid * (0.55 + s.beat * 0.27);
+  floor.style.opacity = solid * smooth((s.unlock - 0.8) * 5) * (0.55 + s.beat * 0.27);
   canvas.style.opacity = solid;
-  light.hidden = mode === 'heart';
+  light.hidden = mode === 'heart' || mode === 'unlocking';
   if (!light.hidden) fx.draw(s, dt);
   m.vx *= exp(-dt * 8);
   m.vy *= exp(-dt * 8);
-  if (mode !== 'ready' || s.age < 2.56) request = requestAnimationFrame(frame);
+  if (mode !== 'ready' || s.age < 3.16) request = requestAnimationFrame(frame);
 }
-wake();

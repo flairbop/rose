@@ -1,5 +1,5 @@
-import { anatomy } from './anatomy.js?v=3';
-import { translations } from './words.js?v=3';
+import { anatomy } from './anatomy.js?v=4';
+import { translations } from './words.js?v=4';
 const { min, max, cos, sin, abs } = Math;
 const palette = [
   '#940b4e',
@@ -128,7 +128,8 @@ export function buildHeart(canvas) {
       }
     }
     for (const l of visible) {
-      const { index: i, x, y, dx, dy, word } = l;
+      const { index: i, dx, dy, word } = l;
+      let { x, y } = l;
       const occlusion = max(depth[i], depth[i - 1], depth[i + 1], depth[i - 96], depth[i + 96]) - l.z;
       if (occlusion > 28) continue;
       const len = Math.sqrt(dx * dx + dy * dy);
@@ -140,6 +141,16 @@ export function buildHeart(canvas) {
       const h = min(1, (0.14 + 1.02 * l.facing) / len);
       const tone = min(8, max(0, Math.round(l.light * 8)));
       g.globalAlpha = min(1, (28 - occlusion) / 18, 0.33 + l.facing * 2.1);
+      // Gather the same visible phrases into place as the key turns.
+      if (s.unlock < 0.46) {
+        const u = min(1, (s.unlock * (1.35 + 0.34 * sin(i * 2.4))) / 0.46);
+        const theta = (1 - u) ** 2 * 2.2;
+        const radius = 0.08 + 0.92 * u;
+        const a = x * cos(theta) - y * sin(theta);
+        y = (y * cos(theta) + x * sin(theta)) * radius;
+        x = a * radius;
+        g.globalAlpha *= u;
+      }
       g.setTransform(
         dx * sx,
         dy * sx,
