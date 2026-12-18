@@ -1,10 +1,10 @@
-import { constellation } from './stars.js?v=4';
-import { gateway } from './gateway.js?v=4';
-import { paintSilk } from './silk.js?v=4';
-import { buildHeart } from './heart.js?v=4';
-import { effects, smooth, mailScale } from './effects.js?v=4';
-import { soundtrack } from './audio.js?v=4';
-import { prepareLetter } from './letter.js?v=4';
+import { roseLock } from './lock.js?v=5';
+import { revealKey } from './reveal.js?v=5';
+import { paintSilk } from './silk.js?v=5';
+import { buildHeart } from './heart.js?v=5';
+import { effects, smooth, mailScale } from './effects.js?v=5';
+import { soundtrack } from './audio.js?v=5';
+import { prepareLetter } from './letter.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'),
@@ -50,28 +50,28 @@ let mode = 'game',
   request = 0;
 const fingers = new Map();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const doors = gateway();
-const clue = $('clue');
-const initialClue = clue.textContent;
-const resetGame = constellation(reduced, (keyboard) => {
+const key = $('jewel'),
+  game = $('game');
+const path = revealKey(key, $('trail'));
+const resetGame = roseLock(reduced, (keyboard) => {
   mode = 'intro';
-  clue.textContent = 'I found 150 ways to say three little words.';
-  $('jewel').hidden = $('unlock').hidden = false;
-  if (keyboard) $('unlock').focus({ preventScroll: true });
+  game.hidden = true;
+  key.hidden = false;
+  if (keyboard) key.focus({ preventScroll: true });
 });
 function resize() {
   s.w = innerWidth;
   s.h = innerHeight;
   s.k = min(s.w / 519, s.h / 807);
-  s.dpr = min(devicePixelRatio || 1, 2);
+  s.dpr = min(devicePixelRatio || 1, 1.7);
   for (const c of [sky, light]) {
     c.width = Math.round(s.w * s.dpr);
     c.height = Math.round(s.h * s.dpr);
   }
   const w = s.k * 540,
     h = s.k * 720;
-  canvas.width = Math.round(w * devicePixelRatio);
-  canvas.height = Math.round(h * devicePixelRatio);
+  canvas.width = Math.round(w * s.dpr);
+  canvas.height = Math.round(h * s.dpr);
   canvas.style.width = Math.round(w) + 'px';
   canvas.style.height = Math.round(h) + 'px';
   stage.style.setProperty('--mail', mailScale(s.w, s.h));
@@ -85,8 +85,9 @@ window.addEventListener('resize', resize);
 function unlock() {
   if (mode !== 'intro') return;
   mode = 'unlocking';
-  doors.begin();
   elapsed = 0;
+  // Start from the current pose even if she touches the key as it appears.
+  key.style.setProperty('--entry', getComputedStyle(key).transform);
   intro.classList.add('depart');
   intro.inert = true;
   canvas.hidden = floor.hidden = false;
@@ -94,7 +95,7 @@ function unlock() {
   wake();
 }
 function restart(play = false) {
-  doors.end();
+  path.end();
   cancelAnimationFrame(request);
   request = 0;
   fingers.clear();
@@ -111,11 +112,11 @@ function restart(play = false) {
   paintSilk($('silk'));
   if (play) {
     resetGame();
-    $('jewel').hidden = $('unlock').hidden = true;
-    clue.textContent = initialClue;
-  } else $('unlock').focus({ preventScroll: true });
+    key.hidden = true;
+    game.hidden = false;
+  } else key.focus({ preventScroll: true });
 }
-$('unlock').onclick = $('jewel').onclick = unlock;
+key.onclick = unlock;
 home.onclick = () => restart(true);
 function reveal() {
   if (mode !== 'heart' && mode !== 'scatter') return;
@@ -291,11 +292,12 @@ function frame(now) {
   s.time += dt;
   if (mode === 'unlocking') {
     elapsed += delta;
-    if (!reduced.matches) doors.draw(elapsed, s);
-    s.unlock = reduced.matches ? 1 : smooth((elapsed - 2.55) / 2.39);
+    if (!reduced.matches) path.draw(elapsed, s);
+    if (elapsed > 1.1) intro.hidden = true;
+    s.unlock = reduced.matches ? 1 : smooth((elapsed - 1.29) / 1.74);
     if (s.unlock === 1) {
       intro.hidden = true;
-      doors.end();
+      path.end();
       mode = 'heart';
       home.disabled = false;
       hint.hidden = false;
@@ -344,7 +346,7 @@ function frame(now) {
   s.beat = (pulse(0.315, 0.09) + 0.14 * pulse(0.49, 0.082)) * motion;
   s.eject = pulse(0.409, 0.112) * motion;
   if (!fingers.size) {
-    turn += (spin + (reduced.matches ? 0 : 0.052)) * dt;
+    turn += (spin + (reduced.matches ? 0 : 0.039)) * dt;
     tilt += roll * dt;
     spin *= exp(-dt * 5.8);
     roll *= exp(-dt * 6.4);

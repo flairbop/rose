@@ -11,18 +11,15 @@
     <title>Rose · For you</title>
     <link rel="icon" href="assets/heart.svg" />
     <link rel="preload" as="font" href="assets/Allura.ttf" type="font/ttf" crossorigin />
-    <link rel="preload" as="image" href="assets/key.webp" />
-    <link rel="preload" as="image" href="assets/gate.svg" />
-    <link rel="preload" as="image" href="assets/lock.svg" />
-    <link rel="stylesheet" href="style.css?v=4" />
-    <link rel="stylesheet" href="gateway.css?v=4" />
-    <script type="module" src="src/app.js?v=4"></script>
+    <link rel="preload" as="image" href="assets/key.webp?v=5" />
+    <link rel="stylesheet" href="style.css?v=5" />
+    <link rel="stylesheet" href="lock.css?v=5" />
+    <script type="module" src="src/app.js?v=5"></script>
   </head>
   <body>
     <main id="stage" aria-label="Rose">
       <div id="floor" hidden></div>
       <canvas id="sky" aria-hidden="true"></canvas>
-      <div id="daybreak" hidden aria-hidden="true"></div>
       <canvas
         id="heart"
         tabindex="-1"
@@ -31,45 +28,60 @@
         aria-label="Open my heart. Drag or swipe with two fingers to turn it."
       ></canvas>
       <canvas id="light" aria-hidden="true"></canvas>
-      <section id="intro" aria-labelledby="dedication">
-        <div id="art">
-          <canvas id="silk" aria-hidden="true"></canvas>
-          <div id="stars" role="group" aria-label="Catch the stars">
-            <svg viewBox="0 0 360 360" aria-hidden="true"></svg>
-          </div>
-          <div id="jewel" aria-hidden="true" hidden>
-            <div class="key">
-              <img src="assets/key.webp" alt="" draggable="false" />
-              <i></i><i></i><i></i>
-            </div>
-          </div>
-        </div>
-        <div class="invitation">
-          <h1 id="dedication">For <em>you</em></h1>
-          <p id="clue">Catch the eight stars to earn the key.</p>
-          <div id="progress">
-            <span aria-hidden="true"></span>
-            <output>0 of 8 stars</output>
-          </div>
-          <button id="unlock" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path class="shackle" d="M6.8 10V7a5.2 5.2 0 0 1 10.4 0v3" />
-              <rect x="4" y="10" width="16" height="12" rx="3" />
-              <path d="M12 15v2" />
+      <section id="intro" aria-label="The rose lock">
+        <canvas id="silk" aria-hidden="true"></canvas>
+        <div id="game">
+          <h1>For <em>you</em></h1>
+          <div id="dial" role="group" aria-label="Rose lock" aria-describedby="controls">
+            <svg class="moon" viewBox="0 0 100 80" aria-hidden="true">
+              <defs>
+                <linearGradient id="gold" x2="0" y2="1">
+                  <stop stop-color="#ffbd79" />
+                  <stop offset=".5" stop-color="#ffedbc" />
+                  <stop offset="1" stop-color="#e69060" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#gold)" d="M21 7a29 29 0 0 0 58 0C70 38 30 38 21 7M50 45l5 9-5 18-5-18Z" />
+              <path d="M50 0l2 8 7 2-7 2-2 9-2-9-7-2 7-2Z" fill="#fff1c1" />
             </svg>
-            Unlock my heart
-          </button>
+            <button class="wheel">
+              <span><i></i></span>
+            </button>
+            <button class="wheel">
+              <span><i></i></span>
+            </button>
+            <button class="wheel">
+              <span><i></i></span>
+            </button>
+            <div class="rose"></div>
+          </div>
+          <div class="caption">
+            <p id="clue" aria-live="polite">Align the three gems beneath the moon.</p>
+            <p id="controls">Drag or tap to turn the rings. Some turn together.</p>
+            <div class="tools">
+              <button id="help" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 18c0-5-4-4-4-10a7 7 0 0 1 14 0c0 6-4 5-4 10ZM10 22h4" /></svg
+                >Hint
+              </button>
+              <button id="reset">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 10a8.5 8.5 0 1 1 1.4 7M3 4v7h7" /></svg
+                >Reset
+              </button>
+            </div>
+            <span id="status" aria-live="polite"></span>
+          </div>
         </div>
+        <button id="jewel" aria-label="Turn the key to reveal my heart" hidden>
+          <span class="radiance"></span>
+          <span class="key">
+            <img src="assets/key.webp?v=5" alt="" draggable="false" />
+            <i></i><i></i><i></i>
+          </span>
+        </button>
       </section>
-      <div id="gateway" hidden aria-hidden="true">
-        <div class="door left">
-          <div class="panel"></div>
-          <div class="lock"></div>
-        </div>
-        <div class="door right"><div class="panel"></div></div>
-        <div class="shaft"></div>
-        <canvas id="turning"></canvas>
-      </div>
+      <canvas id="trail" hidden aria-hidden="true"></canvas>
       <div id="hint" hidden>Tap the heart to open</div>
       <button id="envelope" hidden>
         <span>Open my letter</span>
@@ -77,12 +89,6 @@
       </button>
       <section id="letter" aria-label="Your letter" hidden>
         <article>
-          <svg class="flourish" viewBox="0 0 200 36" aria-hidden="true">
-            <path
-              pathLength="1"
-              d="M1 23C44 3 69 39 80 19C85 7 57 19 100 31C141 14 100 1 100 16C100 1 59 14 100 31C143 19 115 7 120 19C131 39 156 3 199 23"
-            />
-          </svg>
           <div id="poem"></div>
           <div class="actions">
             <button id="return">

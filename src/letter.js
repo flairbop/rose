@@ -31,30 +31,34 @@ async function saveLetter() {
   button.disabled = true;
   try {
     const rose = new Image();
-    rose.src = 'assets/rose.svg';
-    await Promise.allSettled([rose.decode(), document.fonts.load('80px Allura')]);
+    rose.src = 'assets/letterpress.svg';
+    await Promise.allSettled([
+      rose.decode(),
+      document.fonts.load('80px Allura'),
+      document.fonts.load('30px Cormorant'),
+    ]);
     const c = document.createElement('canvas');
     c.width = 1440;
     c.height = 2016;
     const g = c.getContext('2d');
     g.scale(2, 2);
-    g.fillStyle = '#fff2f7';
+    g.fillStyle = '#fff1df';
     g.fillRect(0, 0, 720, 1008);
-    g.strokeStyle = '#bd6689';
+    g.strokeStyle = '#bd917a';
     g.strokeRect(26, 26, 668, 956);
     g.strokeRect(31, 31, 658, 946);
-    g.textAlign = 'center';
-    g.fillStyle = '#9f2050';
+    g.textAlign = 'left';
+    g.fillStyle = '#8b283d';
     g.font = '78px Allura,serif';
-    g.fillText(greeting, 360, 139, 576);
+    g.fillText(greeting, 68, 162, 445);
     function wrap(size) {
-      g.font = size + 'px Georgia,serif';
+      g.font = size + 'px Cormorant,Georgia,serif';
       const rows = [];
       for (const v of verses) {
         for (const line of v.split('\n')) {
           let text = '';
           for (const ch of line) {
-            if (g.measureText(text + ch).width > 599) {
+            if (g.measureText(text + ch).width > 580) {
               const cut = text.lastIndexOf(' ');
               rows.push(cut > 0 ? text.slice(0, cut) : text);
               text = cut > 0 ? text.slice(cut + 1) : '';
@@ -67,16 +71,17 @@ async function saveLetter() {
       }
       return rows;
     }
-    let size = 29,
+    let size = 32,
       rows = wrap(size);
     while (size > 16 && rows.length * size * 1.42 > 590) rows = wrap(--size);
-    g.fillStyle = '#541931';
+    g.fillStyle = '#421a24';
     const step = Math.min(size * 1.45, 590 / rows.length);
-    rows.forEach((row, i) => g.fillText(row, 360, 475 + (i - rows.length / 2) * step, 600));
-    g.fillStyle = '#9f2050';
+    rows.forEach((row, i) => g.fillText(row, 68, 531 + (i - rows.length / 2) * step, 580));
+    g.fillStyle = '#8b283d';
     g.font = '54px Allura,serif';
-    g.fillText(signoff, 360, 811, 588);
-    if (rose.naturalWidth) g.drawImage(rose, 308, 827, 104, 126);
+    g.textAlign = 'right';
+    g.fillText(signoff, 651, 907, 580);
+    if (rose.naturalWidth) g.drawImage(rose, 525, 61, 130, 156);
     const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);

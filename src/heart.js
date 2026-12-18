@@ -1,5 +1,5 @@
-import { anatomy } from './anatomy.js?v=4';
-import { translations } from './words.js?v=4';
+import { anatomy } from './anatomy.js?v=5';
+import { translations } from './words.js?v=5';
 const { min, max, cos, sin, abs } = Math;
 const palette = [
   '#940b4e',
@@ -56,6 +56,15 @@ function typeset() {
 export function buildHeart(canvas) {
   const g = canvas.getContext('2d');
   const { words, sheets } = typeset();
+  // Prefilter the projected small type once to avoid re-sampling full
+  // resolution sheets on every beat. Keep full size for close surfaces.
+  const small = sheets.map((sheet) => {
+    const c = document.createElement('canvas');
+    c.width = sheet.width / 2;
+    c.height = sheet.height / 2;
+    c.getContext('2d').drawImage(sheet, 0, 0, c.width, c.height);
+    return c;
+  });
   const { labels, anchors } = anatomy(words);
   const depth = new Float32Array(96 * 112);
   const visible = [];
@@ -69,7 +78,7 @@ export function buildHeart(canvas) {
     const scale = canvas.width / 540;
     g.resetTransform();
     g.clearRect(0, 0, canvas.width, canvas.height);
-    g.imageSmoothingQuality = 'medium';
+    g.imageSmoothingQuality = 'low';
     depth.fill(-500);
     visible.length = 0;
     for (const l of labels) {
@@ -143,7 +152,7 @@ export function buildHeart(canvas) {
       g.globalAlpha = min(1, (28 - occlusion) / 18, 0.33 + l.facing * 2.1);
       // Gather the same visible phrases into place as the key turns.
       if (s.unlock < 0.46) {
-        const u = min(1, (s.unlock * (1.35 + 0.34 * sin(i * 2.4))) / 0.46);
+        const u = min(1, (s.unlock * (1.35 + 0.34 * sin(word.x * 2.4))) / 0.46);
         const theta = (1 - u) ** 2 * 2.2;
         const radius = 0.08 + 0.92 * u;
         const a = x * cos(theta) - y * sin(theta);
@@ -159,7 +168,9 @@ export function buildHeart(canvas) {
         x * scale + canvas.width / 2,
         y * scale + canvas.height / 2,
       );
-      g.drawImage(sheets[tone], word.x, word.y, word.w, 44, -word.w / 2, -22, word.w, 44);
+      if (k * l.size < 13) {
+        g.drawImage(small[tone], word.x / 2, word.y / 2, word.w / 2, 22, -word.w / 2, -22, word.w, 44);
+      } else g.drawImage(sheets[tone], word.x, word.y, word.w, 44, -word.w / 2, -22, word.w, 44);
     }
     g.globalAlpha = 1;
   }

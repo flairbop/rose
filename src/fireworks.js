@@ -39,7 +39,8 @@ export function fireworks(g, s, gleam, star) {
     if (age < -0.49 || age > 1.67) continue;
     const portrait = w < h * 0.8;
     const x = w * dx,
-      y = h * (portrait && heart ? -0.33 : dy);
+      // On narrow screens the stationery fills the center. Frame it above and below.
+      y = h * (portrait ? (dy < 0 ? -0.367 + dy * 0.04 : 0.334 + dy * 0.24) : dy);
     const radius = span * size * (portrait && heart ? 0.67 : 1);
     const tone = colors[color];
     g.strokeStyle = tone;
