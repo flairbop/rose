@@ -1,5 +1,5 @@
-import { anatomy } from './anatomy.js?v=5';
-import { translations } from './words.js?v=5';
+import { anatomy } from './anatomy.js?v=6';
+import { translations } from './words.js?v=6';
 const { min, max, cos, sin, abs } = Math;
 const palette = [
   '#940b4e',

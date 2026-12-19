@@ -1,10 +1,12 @@
-import { roseLock } from './lock.js?v=5';
-import { revealKey } from './reveal.js?v=5';
-import { paintSilk } from './silk.js?v=5';
-import { buildHeart } from './heart.js?v=5';
-import { effects, smooth, mailScale } from './effects.js?v=5';
-import { soundtrack } from './audio.js?v=5';
-import { prepareLetter } from './letter.js?v=5';
+import { handwriting, embers } from './ink.js?v=6';
+import { constellation } from './constellation.js?v=6';
+import { roseLock } from './lock.js?v=6';
+import { revealKey } from './reveal.js?v=6';
+import { paintSilk } from './silk.js?v=6';
+import { buildHeart } from './heart.js?v=6';
+import { effects, smooth, mailScale } from './effects.js?v=6';
+import { soundtrack } from './audio.js?v=6';
+import { prepareLetter } from './letter.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'),
@@ -16,7 +18,11 @@ const sky = $('sky'),
   light = $('light');
 const intro = $('intro'),
   home = $('home'),
-  hint = $('hint');
+  aura = $('aura');
+const paintScene = constellation($('constellation'));
+function decorate(show) {
+  for (const name of ['constellation', 'stationery', 'seal']) $(name).classList.toggle('show', show);
+}
 const sound = soundtrack($('sound'));
 const heart = buildHeart(canvas);
 const fx = effects(sky, light, heart);
@@ -50,9 +56,11 @@ let mode = 'game',
   request = 0;
 const fingers = new Map();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const ink = handwriting($('poem'), reduced);
+embers($('poem'));
 const key = $('jewel'),
   game = $('game');
-const path = revealKey(key, $('trail'));
+const path = revealKey(key, $('trail'), heart);
 const resetGame = roseLock(reduced, (keyboard) => {
   mode = 'intro';
   game.hidden = true;
@@ -77,6 +85,7 @@ function resize() {
   stage.style.setProperty('--mail', mailScale(s.w, s.h));
   stage.style.setProperty('--k', s.k);
   fx.backdrop(s);
+  if (mode === 'ready' || mode === 'scatter') paintScene(s);
   if (!intro.hidden) paintSilk($('silk'));
   if (mode === 'ready') fx.draw(s, 0);
 }
@@ -87,7 +96,7 @@ function unlock() {
   mode = 'unlocking';
   elapsed = 0;
   // Start from the current pose even if she touches the key as it appears.
-  key.style.setProperty('--entry', getComputedStyle(key).transform);
+  path.begin();
   intro.classList.add('depart');
   intro.inert = true;
   canvas.hidden = floor.hidden = false;
@@ -95,7 +104,10 @@ function unlock() {
   wake();
 }
 function restart(play = false) {
+  ink.finish();
+  decorate(false);
   path.end();
+  aura.classList.remove('alive');
   cancelAnimationFrame(request);
   request = 0;
   fingers.clear();
@@ -104,7 +116,7 @@ function restart(play = false) {
   s.age = Infinity;
   s.yaw = -0.15;
   s.pitch = 0.035;
-  canvas.hidden = floor.hidden = mail.hidden = letter.hidden = light.hidden = hint.hidden = true;
+  canvas.hidden = floor.hidden = mail.hidden = letter.hidden = light.hidden = true;
   canvas.tabIndex = -1;
   intro.hidden = intro.inert = false;
   intro.classList.remove('depart');
@@ -120,29 +132,35 @@ key.onclick = unlock;
 home.onclick = () => restart(true);
 function reveal() {
   if (mode !== 'heart' && mode !== 'scatter') return;
-  hint.hidden = true;
+  aura.classList.remove('alive');
   s.combo = mode === 'scatter' ? min(5, s.combo + 1) : 0;
   s.returningFromLetter = false;
   s.age = reduced.matches ? 4 : 0;
   s.back = 0;
+  if (mode !== 'scatter') paintScene(s);
+  decorate(false);
   mode = 'scatter';
   fx.burst(s);
   canvas.tabIndex = -1;
 }
 function open() {
   if (mode !== 'ready') return;
+  decorate(false);
   mode = 'opening';
   s.opening = reduced.matches ? 7 : 0.001;
 
   mail.hidden = true;
   letter.hidden = false;
+  ink.play();
   wake();
   letter.scrollTop = 0;
-  $('return').focus({ preventScroll: true });
+  $('poem').focus({ preventScroll: true });
 }
 function close() {
+  ink.finish();
   if (mode === 'game' || mode === 'intro' || mode === 'return') return;
   if (mode === 'heart' || mode === 'unlocking') return restart();
+  decorate(false);
   letter.hidden = mail.hidden = true;
 
   const read = mode === 'letter' || mode === 'opening';
@@ -171,7 +189,7 @@ window.addEventListener('keydown', (e) => {
     close();
     return;
   }
-  if (e.target.closest('button,a') || mode === 'letter') return;
+  if (e.target.closest('button,a') || mode === 'letter' || mode === 'opening') return;
   if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     if (!e.repeat) {
@@ -235,6 +253,10 @@ stage.onpointerdown = (e) => {
   }
 };
 stage.onpointermove = (e) => {
+  if (mode === 'heart' && e.pointerType !== 'touch') {
+    const r = hypot((e.clientX - s.w / 2) / (220 * s.k), (e.clientY - s.h / 2) / (330 * s.k));
+    aura.style.setProperty('--warm', smooth(1.64 - r));
+  }
   if (mode === 'scatter') {
     m.vx = min(1500, max(-1500, m.vx + (e.clientX - m.x) * 8));
     m.vy = min(1500, max(-1500, m.vy + (e.clientY - m.y) * 8));
@@ -252,6 +274,9 @@ stage.onpointermove = (e) => {
   travel += hypot(dx, dy);
   if (travel > 6) dragged = true;
   if (dragged && mode === 'heart') steer(dx, dy, dt);
+};
+stage.onpointerleave = (e) => {
+  if (e.pointerType !== 'touch') aura.style.setProperty('--warm', 0);
 };
 stage.onpointerup = (e) => {
   const f = fingers.get(e.pointerId);
@@ -292,21 +317,23 @@ function frame(now) {
   s.time += dt;
   if (mode === 'unlocking') {
     elapsed += delta;
-    if (!reduced.matches) path.draw(elapsed, s);
-    if (elapsed > 1.1) intro.hidden = true;
-    s.unlock = reduced.matches ? 1 : smooth((elapsed - 1.29) / 1.74);
+
+    if (elapsed > 3.62) intro.hidden = true;
+    s.unlock = reduced.matches ? 1 : smooth((elapsed - 4.95) / 1.87);
     if (s.unlock === 1) {
       intro.hidden = true;
       path.end();
       mode = 'heart';
       home.disabled = false;
-      hint.hidden = false;
+      aura.style.removeProperty('--warm');
+      aura.classList.add('alive');
       canvas.removeAttribute('aria-hidden');
       canvas.tabIndex = 0;
       canvas.focus({ preventScroll: true });
     }
   } else if (mode !== 'heart') {
     s.age += dt;
+    if (mode === 'scatter' && s.age > 1.46 && !$('constellation').classList.contains('show')) decorate(true);
     if (mode === 'scatter' && s.age > 2.45) {
       mode = 'ready';
       mail.hidden = false;
@@ -327,7 +354,8 @@ function frame(now) {
       if (s.back >= 1) {
         s.age = Infinity;
         s.combo = 0;
-        hint.hidden = false;
+        aura.style.removeProperty('--warm');
+        aura.classList.add('alive');
         mode = 'heart';
       }
     }
@@ -357,6 +385,7 @@ function frame(now) {
   s.pitch = clampTilt(s.pitch + tilt * followRate);
   turn *= 1 - followRate;
   tilt *= 1 - followRate;
+  if (mode === 'unlocking') path.draw(elapsed, s);
   if (solid > 0) {
     heart.draw(s);
     const x = (-69 * cos(s.yaw) + 18 * sin(s.yaw)) * s.k;

@@ -1,4 +1,4 @@
-import { fireworks } from './fireworks.js?v=5';
+import { fireworks } from './fireworks.js?v=6';
 const { PI, sin, cos, exp, min, max, random } = Math;
 const tau = PI * 2;
 function sprite(render) {

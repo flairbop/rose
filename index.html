@@ -11,13 +11,15 @@
     <title>Rose · For you</title>
     <link rel="icon" href="assets/heart.svg" />
     <link rel="preload" as="font" href="assets/Allura.ttf" type="font/ttf" crossorigin />
-    <link rel="preload" as="image" href="assets/key.webp?v=5" />
-    <link rel="stylesheet" href="style.css?v=5" />
-    <link rel="stylesheet" href="lock.css?v=5" />
-    <script type="module" src="src/app.js?v=5"></script>
+    <link rel="preload" as="image" href="assets/key.webp?v=6" />
+    <link rel="stylesheet" href="style.css?v=6" />
+    <link rel="stylesheet" href="lock.css?v=6" />
+    <link rel="stylesheet" href="mail.css?v=6" />
+    <script type="module" src="src/app.js?v=6"></script>
   </head>
   <body>
     <main id="stage" aria-label="Rose">
+      <div id="aura" aria-hidden="true"></div>
       <div id="floor" hidden></div>
       <canvas id="sky" aria-hidden="true"></canvas>
       <canvas
@@ -27,6 +29,8 @@
         role="button"
         aria-label="Open my heart. Drag or swipe with two fingers to turn it."
       ></canvas>
+      <div id="constellation" aria-hidden="true"><canvas></canvas></div>
+      <div id="stationery" aria-hidden="true"></div>
       <canvas id="light" aria-hidden="true"></canvas>
       <section id="intro" aria-label="The rose lock">
         <canvas id="silk" aria-hidden="true"></canvas>
@@ -76,20 +80,21 @@
         <button id="jewel" aria-label="Turn the key to reveal my heart" hidden>
           <span class="radiance"></span>
           <span class="key">
-            <img src="assets/key.webp?v=5" alt="" draggable="false" />
+            <img src="assets/key.webp?v=6" alt="" draggable="false" />
             <i></i><i></i><i></i>
           </span>
         </button>
       </section>
       <canvas id="trail" hidden aria-hidden="true"></canvas>
-      <div id="hint" hidden>Tap the heart to open</div>
+
+      <div id="seal" aria-hidden="true"></div>
       <button id="envelope" hidden>
         <span>Open my letter</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
       </button>
       <section id="letter" aria-label="Your letter" hidden>
         <article>
-          <div id="poem"></div>
+          <div id="poem" tabindex="-1"></div>
           <div class="actions">
             <button id="return">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 2 12l7 7M3 12h12q6 0 6 6" /></svg>Back

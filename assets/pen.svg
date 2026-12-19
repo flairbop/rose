@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="376" viewBox="0 0 40 376">
+ <defs>
+  <linearGradient id="barrel">
+   <stop stop-color="#070409"/><stop offset=".09" stop-color="#301321"/><stop offset=".22" stop-color="#69223a"/><stop offset=".285" stop-color="#dda3a4"/><stop offset=".35" stop-color="#7e324a"/><stop offset=".53" stop-color="#521830"/><stop offset=".88" stop-color="#14060c"/><stop offset="1" stop-color="#542636"/>
+  </linearGradient>
+  <linearGradient id="gold"><stop stop-color="#95522c"/><stop offset=".21" stop-color="#fff0b9"/><stop offset=".4" stop-color="#df9651"/><stop offset=".63" stop-color="#ffe0a5"/><stop offset=".82" stop-color="#8e4726"/><stop offset="1" stop-color="#f2b677"/></linearGradient>
+ </defs>
+ <path d="M5 11Q20-4 35 11C39 49 39 208 36 257L34 275L35 317H5L6 275L4 257Q0 92 5 11" fill="url(#barrel)" stroke="#251015"/>
+ <g fill="url(#gold)" stroke="#6b381b" stroke-width=".8">
+  <rect x="4" y="10" width="32" height="6" rx="2"/>
+  <rect x="3" y="20" width="34" height="3"/>
+  <rect x="2" y="235" width="36" height="11" rx="2"/>
+  <rect x="3" y="250" width="34" height="4" rx="1"/>
+  <rect x="3" y="310" width="34" height="9" rx="2"/>
+  <path d="M7 319H33L36 345Q24 354 20 375Q16 354 4 345Z"/>
+  <path d="M25 15H32L30 99Q29 107 25 101Z"/>
+ </g>
+ <path d="M20 375V346M8 344Q18 352 20 367Q22 352 32 344L30 324H10Z" fill="none" stroke="#542619" stroke-width="1.6"/>
+ <circle cx="20" cy="345" r="2.7" fill="#311218"/>
+ <path d="M20 339L13 331Q14 325 20 330Q26 325 27 331Z" fill="#82232d"/>
+</svg>

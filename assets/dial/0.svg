@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 -500 1000 1000" fill="none">
+<defs>
+<linearGradient id="gold" x2=".86" y2="1">
+<stop stop-color="#b46a43"/><stop offset=".14" stop-color="#ffe9bf"/><stop offset=".24" stop-color="#c28053"/><stop offset=".4" stop-color="#ffdeb0"/><stop offset=".61" stop-color="#956047"/><stop offset=".79" stop-color="#ffe3b6"/><stop offset="1" stop-color="#955537"/>
+</linearGradient>
+<linearGradient id="enamel" x2=".35" y2="1">
+<stop stop-color="#622235"/><stop offset=".19" stop-color="#310e20"/><stop offset=".6" stop-color="#1b0916"/><stop offset=".82" stop-color="#391022"/><stop offset="1" stop-color="#4e1429"/>
+</linearGradient>
+<radialGradient id="ruby" cx=".34" cy=".28" r=".78"><stop stop-color="#fff5ed"/><stop offset=".11" stop-color="#ffaeaa"/><stop offset=".36" stop-color="#ff507f"/><stop offset=".71" stop-color="#ac0f42"/><stop offset=".92" stop-color="#ff5365"/><stop offset="1" stop-color="#640a29"/></radialGradient>
+<g id="stone">
+ <circle r="49" fill="#1a050c" stroke="url(#gold)" stroke-width="4"/>
+ <circle r="42" fill="url(#ruby)" stroke="url(#gold)" stroke-width="6"/>
+ <g id="facet">
+  <path d="M-10 -37L0 -24L10 -37L0 -39Z" fill="#ffedda" opacity=".48"/>
+  <path d="M0 -24L10 -37L13 -21L23 -31L10 -37Z" fill="#820325" opacity=".52"/>
+  <path d="M0 -24L13 -21L10 -37Z" fill="#ffc1c6" opacity=".25"/>
+ </g>
+<use href="#facet" transform="rotate(30)"/><use href="#facet" transform="rotate(60)"/><use href="#facet" transform="rotate(90)"/><use href="#facet" transform="rotate(120)"/><use href="#facet" transform="rotate(150)"/><use href="#facet" transform="rotate(180)"/><use href="#facet" transform="rotate(210)"/><use href="#facet" transform="rotate(240)"/><use href="#facet" transform="rotate(270)"/><use href="#facet" transform="rotate(300)"/><use href="#facet" transform="rotate(330)"/>
+ <circle r="24" stroke="#ffc5be" opacity=".52" stroke-width="1.2"/>
+ <ellipse rx="11" ry="5" transform="translate(-11 -17) rotate(-35)" fill="#fff" opacity=".78"/>
+ <circle cx="7" cy="15" r="3" fill="#fff0d5"/>
+</g>
+<g id="spark" fill="url(#gold)"><path d="M0 -29Q3 -5 23 0Q3 4 0 29Q-3 4 -23 0Q-3 -5 0 -29Z"/><circle r="5" fill="#fff1ce"/></g>
+<g id="arm">
+   <path d="M18 0Q32 -1 48 0T104 13M40 0Q65 -27 91 -17M66 3Q75 24 103 29" stroke="url(#gold)" stroke-width="2.4"/>
+   <path d="M42 0Q59 3 72 22Q51 19 42 0ZM64 3Q76 -13 98 -7Q86 4 64 3Z" fill="url(#gold)"/>
+   <circle cx="103" cy="12" r="5" fill="#ffdfad"/>
+  </g>
+  <g id="ornament"><use href="#spark"/><use href="#arm"/><use href="#arm" transform="scale(-1 1)"/></g></defs>
+<circle r="438" stroke="#150611" stroke-width="117"/>
+<circle r="438" stroke="url(#gold)" stroke-width="104"/>
+<circle r="438" stroke="url(#enamel)" stroke-width="89"/>
+<circle r="487" stroke="#fff1d9" stroke-width="1.8"/>
+<circle r="391" stroke="#633729" stroke-width="1.5"/>
+<circle r="399" stroke="#d9996c" stroke-width="1.6"/>
+<circle r="477" stroke="#e3a272" stroke-width="1.6"/>
+<circle r="494" stroke="#ffd9a2" stroke-width="3" stroke-dasharray="1 6.76"/>
+<use href="#ornament" transform="rotate(30) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(60) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(90) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(120) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(150) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(180) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(210) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(240) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(270) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(300) translate(0 -438)"/>
+<use href="#ornament" transform="rotate(330) translate(0 -438)"/>
+<circle transform="rotate(15)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(45)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(75)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(105)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(135)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(165)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(195)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(225)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(255)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(285)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(315)" cy="-438" r="4" fill="url(#gold)"/>
+<circle transform="rotate(345)" cy="-438" r="4" fill="url(#gold)"/>
+<use href="#stone" y="-438"/></svg>

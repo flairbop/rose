@@ -1,0 +1,238 @@
+#constellation {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.38s,
+    visibility 0.38s;
+  background: radial-gradient(ellipse closest-side, #a2094455, #71042b38 66%, transparent);
+}
+#constellation.show {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.94s;
+}
+#constellation canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#constellation .glint,
+#constellation .petal {
+  position: absolute;
+}
+#constellation .glint {
+  width: clamp(12px, 2.4vmin, 29px);
+  aspect-ratio: 1;
+  background: radial-gradient(#fff9ce, #fc967f);
+  clip-path: polygon(
+    50% 0,
+    55% 41%,
+    61% 46%,
+    100% 50%,
+    60% 54%,
+    54% 60%,
+    50% 100%,
+    45% 60%,
+    39% 54%,
+    0 50%,
+    39% 46%,
+    45% 41%
+  );
+  animation: glint infinite both;
+}
+#constellation .petal {
+  width: clamp(14px, 2.8vmin, 31px);
+  aspect-ratio: 1.45;
+  border-radius: 85% 19% 66% 15%;
+  background: linear-gradient(155deg, #ffdfba, #ff7691 30%, #ae0635 70%, #640624);
+  box-shadow:
+    inset 0 2px 2px #ffcfad52,
+    0 2px 12px #d81e4a44;
+  animation: floatPetal infinite alternate both;
+}
+@keyframes floatPetal {
+  from {
+    transform: translate(-18px, -42px) rotate(25deg) rotateX(135deg);
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(20px, 44px) rotate(147deg) rotateX(0deg);
+    opacity: 0.48;
+  }
+}
+#stationery,
+#seal {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.33s,
+    transform 0.38s;
+}
+#stationery {
+  width: calc(var(--mail) * 450px);
+  height: calc(var(--mail) * 288px);
+  background: url(assets/envelope.svg) center/contain no-repeat;
+  margin-top: calc(-52px * var(--mail));
+  box-shadow: 0 0 70px #f1156152;
+  transform: scale(0.92);
+}
+#seal {
+  width: calc(var(--mail) * 92px);
+  aspect-ratio: 1;
+  background: url(assets/seal.svg) center/contain no-repeat;
+  transform: translateY(-20px) scale(0.65);
+  filter: drop-shadow(0 5px 4px #2b010c9c);
+}
+#stationery.show,
+#seal.show {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.65s,
+    transform 0.83s cubic-bezier(0.16, 0.74, 0.26, 1);
+}
+#stationery.show {
+  transition-delay: 0.27s;
+}
+#seal.show {
+  transition-delay: 0.66s;
+}
+#envelope {
+  height: calc(var(--mail) * 409px);
+  font:
+    italic clamp(22px, 3.4vh, 31px) Cormorant,
+    serif;
+}
+#envelope svg {
+  align-self: flex-end;
+  margin-bottom: 5px;
+}
+#envelope span {
+  text-shadow:
+    0 1px 6px #17030e,
+    0 0 13px #d94d77;
+}
+#pen {
+  position: absolute;
+  left: -9px;
+  bottom: 100%;
+  width: 18px;
+  aspect-ratio: 40/376;
+  transform-origin: 50% 100%;
+  background: url(assets/pen.svg) center/contain no-repeat;
+  opacity: 0;
+  transition: opacity 0.33s;
+  pointer-events: none;
+  filter: drop-shadow(6px 5px 3px #33071647);
+}
+#poem.writing #pen {
+  opacity: 1;
+}
+#poem.waiting p {
+  clip-path: inset(0 100% 0 0);
+}
+.embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.embers i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffb75277;
+  box-shadow:
+    0 0 4px 1px #f6700999,
+    0 0 8px 2px #ff3700a8;
+  animation: flicker var(--life) var(--delay) infinite;
+}
+.embers i::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 4px;
+  background: #ff9930;
+  box-shadow: 0 0 5px #ff8f13;
+  animation: ashes var(--life) var(--delay) ease-out infinite;
+}
+.embers i:nth-child(3n)::after {
+  width: 7px;
+  height: 5px;
+  clip-path: polygon(0 20%, 32% 0, 100% 30%, 66% 100%, 41% 78%);
+  background: linear-gradient(30deg, #442216, #ffa74d);
+}
+@keyframes flicker {
+  0%,
+  95%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  60% {
+    opacity: 0.88;
+  }
+  46%,
+  81% {
+    opacity: 0.38;
+  }
+}
+@keyframes ashes {
+  0%,
+  15% {
+    transform: none;
+    opacity: 0.5;
+  }
+  51% {
+    transform: translate(calc(var(--dx) * 0.24), calc(var(--up) * 0.42)) rotate(180deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--up)) rotate(490deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .embers {
+    display: none;
+  }
+}
+.embers::before,
+.embers::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(assets/embers.webp) center/100% 100% no-repeat;
+  animation: smolder 5s ease-in-out infinite alternate;
+  mask-image: linear-gradient(115deg, #000 12%, transparent 28%, black 54%, transparent 70%, black 85%);
+}
+.embers::after {
+  animation-delay: -4.5s;
+  mask-image: linear-gradient(115deg, transparent 5%, black 26%, transparent 48%, black 77%, transparent 98%);
+}
+@keyframes smolder {
+  from {
+    opacity: 0.15;
+  }
+  35% {
+    opacity: 0.77;
+  }
+  48% {
+    opacity: 0.32;
+  }
+  85% {
+    opacity: 0.97;
+  }
+  to {
+    opacity: 0.55;
+  }
+}

@@ -16,10 +16,10 @@ const verses = custom ? [custom] : poem;
 const signoff = 'Yours, in every lifetime';
 export function prepareLetter() {
   const body = document.querySelector('#poem');
-  for (const [i, line] of [greeting, ...verses, signoff].entries()) {
+  for (const line of [greeting, ...verses, signoff]) {
     const node = document.createElement('p');
     node.textContent = line;
-    node.style.setProperty('--i', i);
+    node.dir = 'auto';
     body.append(node);
   }
   document.querySelector('#save').onclick = saveLetter;
@@ -30,10 +30,13 @@ async function saveLetter() {
   if (button.disabled) return;
   button.disabled = true;
   try {
+    const paper = new Image();
+    paper.src = 'assets/paper.webp';
     const rose = new Image();
     rose.src = 'assets/letterpress.svg';
     await Promise.allSettled([
       rose.decode(),
+      paper.decode(),
       document.fonts.load('80px Allura'),
       document.fonts.load('30px Cormorant'),
     ]);
@@ -42,11 +45,11 @@ async function saveLetter() {
     c.height = 2016;
     const g = c.getContext('2d');
     g.scale(2, 2);
-    g.fillStyle = '#fff1df';
-    g.fillRect(0, 0, 720, 1008);
-    g.strokeStyle = '#bd917a';
-    g.strokeRect(26, 26, 668, 956);
-    g.strokeRect(31, 31, 658, 946);
+    if (paper.naturalWidth) g.drawImage(paper, 0, 0, 720, 1008);
+    else {
+      g.fillStyle = '#fff1df';
+      g.fillRect(0, 0, 720, 1008);
+    }
     g.textAlign = 'left';
     g.fillStyle = '#8b283d';
     g.font = '78px Allura,serif';

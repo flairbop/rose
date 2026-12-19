@@ -23,7 +23,7 @@
   transition: opacity 0.88s;
 }
 #game {
-  --size: min(86vw, 54vh, 590px);
+  --size: min(86vw, 54vh, 650px);
   position: relative;
   display: flex;
   align-items: center;
@@ -87,17 +87,17 @@ h1 em {
   -webkit-tap-highlight-color: transparent;
 }
 .wheel {
-  --image: url(assets/dial/0.webp);
+  --image: url(assets/dial/0.svg);
   --radius: 6.2%;
 }
 .wheel:nth-of-type(2) {
   inset: 12%;
-  --image: url(assets/dial/1.webp);
+  --image: url(assets/dial/1.svg);
   --radius: 18%;
 }
 .wheel:nth-of-type(3) {
   inset: 23.85%;
-  --image: url(assets/dial/2.webp);
+  --image: url(assets/dial/2.svg);
   --radius: 29.8%;
 }
 .wheel span {
@@ -141,7 +141,7 @@ h1 em {
 }
 .rose {
   inset: 35.7%;
-  background: url(assets/dial/3.webp) center/var(--size) var(--size);
+  background: url(assets/dial/rose.svg) center/contain no-repeat;
 }
 .wheel i {
   position: absolute;
@@ -325,7 +325,7 @@ h1 em {
 }
 #jewel::after {
   inset: 0;
-  background: url(assets/key.webp?v=5) center/contain no-repeat;
+  background: url(assets/key.webp?v=6) center/contain no-repeat;
   mix-blend-mode: screen;
   animation: drift 5s ease-in-out infinite;
   opacity: calc(0.36 * var(--near, 0));
@@ -372,13 +372,13 @@ h1 em {
 }
 #intro.depart {
   opacity: 0;
-  transition: opacity 0.68s 0.37s;
+  transition: opacity 0.82s 2.71s;
 }
 .depart #jewel {
-  animation: release 0.94s cubic-bezier(0.56, 0.01, 0.4, 0.98) both;
+  visibility: hidden;
 }
 .depart #silk {
-  opacity: 0.12;
+  opacity: 0.28;
 }
 @keyframes emit {
   0% {
@@ -412,18 +412,6 @@ h1 em {
   }
   100% {
     transform: scale(0.42);
-    opacity: 0;
-  }
-}
-@keyframes release {
-  0% {
-    transform: var(--entry, rotate(32deg));
-  }
-  34% {
-    transform: rotate(15deg) scale(1.045);
-  }
-  100% {
-    transform: rotate(152deg) scale(0.06);
     opacity: 0;
   }
 }
@@ -521,4 +509,31 @@ h1 em {
   .radiance i {
     display: none;
   }
+}
+/* Oversample the moving engravings so subpixel rotation stays sharp. */
+.wheel span {
+  width: calc(var(--size) * 2);
+  height: calc(var(--size) * 2);
+  transform: rotate(var(--turn)) scale(0.5);
+}
+.wheel i {
+  box-shadow: 0 0 35px #ff528196;
+}
+.wheel.aligned i {
+  box-shadow:
+    0 0 6px 4px #ffef9d,
+    0 0 42px 11px #ff962f;
+}
+.rose {
+  box-shadow: inset 0 0 14px #060005;
+  filter: saturate(0.86) contrast(1.04);
+}
+#dial {
+  box-shadow:
+    0 15px 39px #0009,
+    0 0 66px #c8744d39,
+    inset 0 0 0 2px #f1c190;
+}
+#game #controls {
+  font-size: clamp(12px, min(3.3vw, 1.8vh), 16px);
 }

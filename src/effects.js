@@ -1,5 +1,5 @@
-import { bloom } from './bloom.js?v=5';
-import { project } from './heart.js?v=5';
+import { bloom } from './bloom.js?v=6';
+import { project } from './heart.js?v=6';
 const { sin, cos, min, max, abs, exp, hypot, PI } = Math;
 const tau = 2 * PI;
 const lerp = (a, b, t) => a + (b - a) * t;

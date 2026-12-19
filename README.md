@@ -4,11 +4,13 @@
 
 Turn the three rings until their gems line up beneath the crescent moon. Drag a ring in either direction or tap it to turn it one step clockwise. Some rings move together. **Hint** suggests a move from the current positions. **Reset** restores the original puzzle.
 
-Touch the glowing key to release two trails of light and reveal the heart.
+Touch the glowing key. It slides into a heart-shaped padlock and turns. As the shackle opens, 150 translations of “I love you” swirl into a beating heart.
 
-Every visible part of the anatomical heart is lettering. Drag, swipe with two fingers, or scroll on a trackpad to turn it. Tap the heart and the words scatter among rose petals and gather into an envelope. Swipe up or choose **Open my letter** to unfold the seal and read the poem under the fireworks. **Save letter** creates a 1440 × 2016 PNG. **Back** gathers the words again. Choose **Rose** in the top corner to replay the game.
+Every visible part of the anatomical heart is lettering. Move the pointer closer to brighten the pink glow. Drag, swipe with two fingers, or scroll on a trackpad to turn the heart. Tap the heart and the words scatter among rose petals and gather into an envelope. Swipe up or choose **Open my letter** to unfold the seal and read the poem under the fireworks.
 
-Sound starts off. The waveform in the corner turns a soft heartbeat on or off. Opening the letter and saving it are silent. Tab between rings and use Left or Right to turn the selected ring. Enter and Space turn the ring clockwise or activate the key, heart and envelope. Arrow keys turn the heart. Escape steps back to the heart or the key. The operating system’s reduced motion setting skips the cinematic transitions and fireworks.
+A fountain pen writes across singed paper. Tap the paper or press Enter while it has focus to reveal the full letter immediately. **Save letter** creates a 1440 × 2016 PNG. **Back** gathers the words again. Choose **Rose** in the top corner to replay the game.
+
+Sound starts off. The waveform in the corner turns a soft heartbeat on or off. Opening the letter and saving it are silent. Tab between rings and use Left or Right to turn the selected ring. Enter and Space turn the ring clockwise or activate the key, heart and envelope. Arrow keys turn the heart. Escape steps back to the heart or the key. The operating system’s reduced motion setting skips the cinematic transitions, handwriting and fireworks.
 
 ## Personalize the letter
 
@@ -26,17 +28,21 @@ Serve this folder with `python3 -m http.server 3000` and open http://localhost:3
 | [index.html](index.html), [style.css](style.css) | Page structure, native cursor, ambient light, responsive poem and reduced motion support |
 | [src/app.js](src/app.js) | Pointer capture, two-finger movement, trackpad rotation, inertia, heartbeat phases and transitions. The render loop sleeps during the game, after the envelope settles, after the fireworks and when hidden. |
 | [src/lock.js](src/lock.js), [lock.css](lock.css) | Linked rings, drag and tap gestures, keyboard controls, hints and the glowing key |
-| [src/reveal.js](src/reveal.js), [src/silk.js](src/silk.js) | Proximity lighting, two traveling lights and a ribbon painted once per layout |
+| [src/reveal.js](src/reveal.js), [src/silk.js](src/silk.js) | Proximity lighting, the key turning in the lock, phrases flying into the heart and the silk background |
 | [src/bloom.js](src/bloom.js), [src/fireworks.js](src/fireworks.js) | Petals, starlight and timed firework shells |
 | [src/anatomy.js](src/anatomy.js) | Coordinates for the words on the ventricular wall, two auricles and swept Catmull–Rom vessels |
 | [src/heart.js](src/heart.js) | Complete shaped phrases cached in nine shades of pink, projected in 3D and depth-tested. Only glyphs contribute visible pixels to the heart. |
 | [src/words.js](src/words.js) | 150 language and translation pairs. Exact typography and script coverage depend on device fonts. |
 | [src/effects.js](src/effects.js) | Static star field, damped particles and baselines that arrange all 150 phrases into the envelope, folds and stamp |
 | [src/audio.js](src/audio.js) | An optional 64 BPM Web Audio loop made from two soft pulses with decaying harmonics |
+| [src/constellation.js](src/constellation.js), [mail.css](mail.css) | Light trails, glints, petals, envelope, wax seal and embers |
+| [src/ink.js](src/ink.js) | Pen movement and progressive text reveal based on the rendered position of each character |
 | [src/letter.js](src/letter.js) | The poem, personalization and on-demand keepsake export |
 | [heart.svg](assets/heart.svg), [arrow.svg](assets/arrow.svg) | Favicon and native arrow cursor |
-| [key.webp](assets/key.webp), [dial](assets/dial) | Original Blender renders of the key, three rings and central rose |
-| [letterpress.svg](assets/letterpress.svg), [grain.svg](assets/grain.svg) | Rose illustration and paper texture |
+| [dial](assets/dial) | Vector artwork for the three rings and central rose |
+| [key](assets/key.webp), [turn](assets/turn7.webp), [locket](assets/locket.webp), [shackle](assets/shackle.webp) | Blender renders for the lock and key sequence |
+| [envelope](assets/envelope.svg), [seal](assets/seal.svg), [pen](assets/pen.svg), [rose](assets/letterpress.svg) | Stationery illustrations |
+| [paper](assets/paper.webp), [embers](assets/embers.webp) | Paper texture and matching glow along the charred edges |
 | [Cormorant Garamond](assets/cormorant), [OFL.txt](assets/cormorant/OFL.txt) | Roman and italic subsets, [Cormorant Project Authors](https://github.com/CatharsisFonts/Cormorant), SIL Open Font License 1.1 |
 | [Allura.ttf](assets/Allura.ttf), [OFL.txt](assets/OFL.txt) | [Allura Project Authors](https://github.com/googlefonts/allura), SIL Open Font License 1.1 |
 

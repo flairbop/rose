@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-142 -142 284 284">
+ <defs>
+  <linearGradient id="gold" x2=".3" y2=".9"><stop stop-color="#9d5d41"/><stop offset=".25" stop-color="#fff5be"/><stop offset=".75" stop-color="#9d5d41"/><stop offset="1" stop-color="#f8c788"/></linearGradient>
+  <radialGradient id="red" cx=".48" cy=".72" r=".71"><stop stop-color="#490222"/><stop offset=".31" stop-color="#90032e"/><stop offset=".69" stop-color="#ef2455"/><stop offset=".89" stop-color="#ff6981"/><stop offset="1" stop-color="#ffc6a6"/></radialGradient>
+  <radialGradient id="pink" cx=".46" cy=".81" r=".82"><stop stop-color="#460422"/><stop offset=".41" stop-color="#c8163f"/><stop offset=".75" stop-color="#ff5171"/><stop offset="1" stop-color="#ffc091"/></radialGradient>
+  <g id="petal">
+    <path d="M-72-26Q-92-93-50-106C-11-124 14-100 46-110C105-120 69-30 32-6L-4 11Q-29-16-72-26" fill="url(#red)"/>
+    <path d="M-77-40C-94-102-45-128-8-115Q22-104 59-110Q78-106 73-75Q62-109 11-99C-28-97-73-105-77-40" fill="url(#pink)"/>
+    <path d="M-75-75C-57-141 0-96 42-109" fill="none" stroke="#ffe4bf" stroke-width="2.2"/>
+  </g>
+  <g id="whorl"><use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/></g>
+ </defs>
+ <circle r="138" fill="#260817" stroke="url(#gold)" stroke-width="6"/>
+ <circle r="129" fill="none" stroke="#ca8752" stroke-width="3" stroke-dasharray="3 5"/>
+ <use href="#whorl" transform="rotate(-15) scale(.96)"/>
+ <use href="#whorl" transform="rotate(22) scale(.71)"/>
+ <use href="#whorl" transform="rotate(53) scale(.49)"/>
+ <use href="#whorl" transform="rotate(92) scale(.29)"/>
+ <path d="M23-10C8-25-19-21-19 0C-19 14 16 24 16 2C16-11-4-12-6-2Q-6 4 1 6Q-5-1 4-2Q14 0 6 7C-8 14-18-1-10-8Q3-19 23-10" fill="url(#pink)"/>
+</svg>
