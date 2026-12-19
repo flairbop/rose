@@ -8,14 +8,12 @@ export function handwriting(paper, reduced) {
   paper.appendChild(pen);
   const { sin, cos, PI, min, max } = Math;
   let frame,
-    delay,
     active = false,
     run = 0;
 
   function finish() {
     run++;
     active = false;
-    clearTimeout(delay);
     cancelAnimationFrame(frame);
     paper.classList.remove('writing', 'waiting');
     paper.removeAttribute('aria-description');
@@ -121,17 +119,18 @@ export function handwriting(paper, reduced) {
     }
     frame = requestAnimationFrame(update);
   }
-  function play() {
+  async function play() {
     finish();
     if (reduced.matches) return;
     active = true;
     paper.classList.add('waiting');
     paper.setAttribute('aria-description', 'Press Enter or tap the paper to see the whole letter.');
     const id = run;
-    delay = setTimeout(async () => {
-      await document.fonts.ready;
-      if (id === run) animate();
-    }, 2220);
+    // Measuring a tilted page would put the nib above the ink for the whole letter.
+    const unfold = paper.getAnimations().find((animation) => animation.animationName === 'unfold');
+    if (unfold) await unfold.finished.catch(() => {});
+    await document.fonts.ready;
+    if (id === run) animate();
   }
   paper.addEventListener('click', finish);
   document.addEventListener('keydown', (event) => {

@@ -1,4 +1,4 @@
-import { handwriting, embers } from './ink.js?v=6';
+import { handwriting, embers } from './ink.js?v=7';
 import { constellation } from './constellation.js?v=6';
 import { roseLock } from './lock.js?v=6';
 import { revealKey } from './reveal.js?v=6';
